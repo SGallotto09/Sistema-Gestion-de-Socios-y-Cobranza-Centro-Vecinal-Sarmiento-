@@ -124,6 +124,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         <option>DNI</option>
                         <option>Barrio</option>
                         <option>Calle</option>
+                        <option>Dados de baja</option>
                     </select>
                 </div>
             </div>
@@ -308,19 +309,18 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
             <section class="modal modal_eliminar_socio" id="modalEliminarSocio">
                 <div class="modal_content_eliminar_socio">
                     <div class="modal_header_eliminar_socio">
-                        <h2 class="modal_title_header">Eliminar socio</h2>
+                        <h2 class="modal_title_header">Dar de baja socio</h2>
                         <h2 class="modal_close">X</h2>
                     </div>
 
                     <div class="modal_body_eliminar_socio">
                         <i data-lucide="trash-2"></i>
-                        <h3 class="modal_title">¿Estás seguro que deseas eliminar este socio?</h3>
-                        <h3 class="modal_title">Esta acción no se puede deshacer.</h3>
+                        <h3 class="modal_title">¿Estás seguro que quieres dar de baja a este socio?</h3>
                     </div>
 
                     <div class="modal_footer_eliminar_socio">
                         <button class="modal_boton_cancelar">Cancelar</button>
-                        <button class="modal_boton_eliminar" id="btnEliminarSocio">Eliminar socio</button>
+                        <button class="modal_boton_eliminar" id="btnEliminarSocio">Dar de baja</button>
                     </div>
                 </div>
             </section>

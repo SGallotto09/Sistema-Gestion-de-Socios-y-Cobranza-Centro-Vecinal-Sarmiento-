@@ -35,6 +35,8 @@
     gap: 10px;
 }
 
+.reactivar { color: var(--boton); }
+
 #btnNuevoSocio:hover {
     background-color: var(--boton-hover);
     cursor: pointer;
@@ -228,6 +230,8 @@ td {
 .tacho:hover {
     background-color: var(--icon-delete-hover);
 }
+
+.reactivar:hover { background-color: var(--boton-hover); color: white; }
 
 .footer {
     grid-area: footer;

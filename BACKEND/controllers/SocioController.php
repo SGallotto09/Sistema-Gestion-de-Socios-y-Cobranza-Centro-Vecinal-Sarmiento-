@@ -34,6 +34,7 @@ $input = json_decode(file_get_contents('php://input'), true);
 require_once '../database/database.php';
 require_once '../models/Socio.php';
 require_once '../models/Cuota.php';
+require_once __DIR__ . '/../utils/SocioValidaciones.php';
 
 $cadenaConexion = Conexion::getInstance()->getConexion();
 
@@ -50,6 +51,7 @@ try {
         'GET'       => getSociosController($socio, $cadenaConexion),
         'POST'      => createSocioController($socio, $cadenaConexion, $input, $idAdministrador),
         'PUT'       => updateSocioCointroller($socio, $cadenaConexion, $input, $idAdministrador),
+        'PATCH'     => reactivarSocioController($socio, $cadenaConexion, $input, $idAdministrador),
         'DELETE'    => deleteSocioController($socio, $cadenaConexion, $input, $idAdministrador),
         default     => throw new Exception('Método HTTP no permitido')
     };
@@ -71,14 +73,26 @@ function getSociosController($socio, $conexion) {
 
     $resultado = match ($accion) {
         'cantidadSocios'    => $socio->getCantidadSocios($conexion),
-        'nombreSocio'       => $socio->getSocioPorNombre($conexion),
         'cobranza'          => $socio->getSociosCobranza($conexion),
+        'bajas'             => $socio->getSociosDadosDeBaja($conexion),
         'filtro'            => $socio->getSociosFiltro($conexion, $_GET['parametro'] ?? ''),
         default             => $socio->getSocios($conexion)
     };
 
     http_response_code(200);
     echo json_encode($resultado);
+}
+
+function reactivarSocioController($_socio, $_conexion, $_input, $_idAdministrador) {
+    if ($_idAdministrador === null) throw new Exception('El usuario no se encuentra autenticado.');
+
+    $idSocio = validarId($_input);
+    if (!$_socio->reactivarSocio($_conexion, $idSocio, $_idAdministrador)) {
+        throw new Exception('No se pudo reactivar el socio. Puede que ya esté activo.');
+    }
+
+    http_response_code(200);
+    echo json_encode(['message' => 'Socio reactivado correctamente.']);
 }
 
 function createSocioController($_socio, $_cadenaConexion, $_input, $_idAdministrador) {
@@ -128,53 +142,8 @@ function deleteSocioController($_socio, $_cadenaConexion, $_input, $_idAdministr
 
     http_response_code(200);
     echo json_encode([
-        'message' => 'Socio eliminado correctamente.'
+        'message' => 'Socio dado de baja correctamente.'
     ]);
-}
-
-function validarCampos($input) {
-    // SANITIZAR
-    $apellido = preg_replace('/\s+/', ' ', trim($input['apellido'] ?? ''));
-    $nombre = preg_replace('/\s+/', ' ', trim($input['nombre'] ?? ''));
-    $dni = preg_replace('/\s+/', '', trim($input['dni'] ?? ''));
-    $telefono = preg_replace('/\s+/', '', trim($input['telefono'] ?? ''));
-    $barrio = preg_replace('/\s+/', ' ', trim($input['barrio'] ?? ''));
-    $calle = preg_replace('/\s+/', ' ', trim($input['calle'] ?? ''));
-    $altura = trim($input['altura'] ?? '');
-
-    // VALIDACIONES
-    if ($apellido === '') throw new Exception('El apellido es obligatorio.');
-    if (strlen($apellido) < 2 || strlen($apellido) > 50) throw new Exception('El apellido debe tener entre 2 y 50 caracteres.');
-    if ($nombre === '') throw new Exception('El nombre es obligatorio.');
-    if (strlen($nombre) < 2 || strlen($nombre) > 50) throw new Exception('El nombre debe tener entre 2 y 50 caracteres.');
-    if ($dni === '') throw new Exception('El DNI es obligatorio.');
-    if (!ctype_digit($dni) || strlen($dni) != 8) throw new Exception('El DNI debe contener exactamente 8 números.');
-    if ($telefono === '') throw new Exception('El teléfono es obligatorio.');
-    if (!ctype_digit($telefono) || strlen($telefono) < 8 || strlen($telefono) > 15) throw new Exception('El teléfono es inválido.');
-    if ($barrio === '') throw new Exception('El barrio es obligatorio.');
-    if (strlen($barrio) > 50) throw new Exception('El barrio no puede superar los 50 caracteres.');
-    if ($calle === '') throw new Exception('La calle es obligatoria.');
-    if (strlen($calle) > 100) throw new Exception('La calle no puede superar los 100 caracteres.');
-    if ($altura === '') throw new Exception('La altura es obligatoria.');
-    if (!ctype_digit($altura)) throw new Exception('La altura debe ser un número válido.');
-
-    // RETORNO TODOS LOS VALORES DE MI INPUT YA SANITIZADOS Y VALIDADOS PARA EJECUTAR LA QUERY
-    return [
-        'nombre'     => $nombre,
-        'apellido'   => $apellido,
-        'dni'        => $dni,
-        'telefono'   => $telefono,
-        'barrio'     => $barrio,
-        'calle'      => $calle,
-        'altura'     => $altura,
-    ];
-}
-
-function validarId($input) {
-    $id = filter_var($input['id'] ?? '', FILTER_SANITIZE_NUMBER_INT);
-    if (!ctype_digit($id)) throw new Exception('ID inválido.');
-    
-    return $id;
 }
 
 ?>

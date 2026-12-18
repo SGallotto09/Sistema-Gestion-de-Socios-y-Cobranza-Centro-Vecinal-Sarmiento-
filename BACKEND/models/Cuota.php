@@ -21,6 +21,23 @@ class CuotaModel {
         return $cuota;
     }
 
+    function getHistorialCuotasSocio($conexion, $idSocio) {
+        $query = "SELECT c.id, p.titulo AS periodo, c.fecha_vencimiento,
+                         COALESCE(pg.estado, 0) AS estado,
+                         CASE WHEN pg.estado = 1 THEN COALESCE(pg.updated_at, pg.created_at) ELSE NULL END AS fecha_pago
+                  FROM cuota AS c
+                  LEFT JOIN periodo AS p ON p.id = c.id_periodo
+                  LEFT JOIN pago AS pg ON pg.id_cuota = c.id
+                  WHERE c.id_socio = :id_socio
+                  ORDER BY c.fecha_vencimiento DESC, c.id DESC";
+
+        $stmt = $conexion->prepare($query);
+        $stmt->execute(['id_socio' => $idSocio]);
+        $cuotas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return $cuotas ?: null;
+    }
+
     function getUltimasCuotasSocios($conexion) {
         $queryCuotas = "SELECT c.*, s.id_periodo as idPS FROM cuota as c 
                         INNER JOIN(SELECT id_socio, MAX(id) AS ultima_cuota FROM cuota GROUP BY id_socio)

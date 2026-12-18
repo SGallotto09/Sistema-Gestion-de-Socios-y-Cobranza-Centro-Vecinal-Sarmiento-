@@ -172,6 +172,60 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                 </div>
             </div>
 
+            <section class="modal modal_historial_socio" id="modalHistorialCuotas">
+                <div class="modal_content_historial_socio">
+                    <div class="modal_header_historial_socio">
+                        <div>
+                            <h2 class="modal_title_header">Historial de cuotas</h2>
+                            <p id="nombreHistorialSocio"></p>
+                        </div>
+                        <button class="modal_close boton_volver_historial" type="button">
+                            <i data-lucide="arrow-left"></i>
+                            Volver al listado
+                        </button>
+                    </div>
+
+                    <div class="datos_historial_socio">
+                        <div><span>N.º de socio</span><strong id="historialIdSocio"></strong></div>
+                        <div><span>Apellido</span><strong id="historialApellidoSocio"></strong></div>
+                        <div><span>Nombre</span><strong id="historialNombreSocio"></strong></div>
+                        <div><span>DNI</span><strong id="historialDniSocio"></strong></div>
+                        <div><span>Teléfono</span><strong id="historialTelefonoSocio"></strong></div>
+                    </div>
+
+                    <div class="resumen_historial_cuotas">
+                        <div class="indicador_cuotas pagadas">
+                            <span>Cuotas pagadas</span>
+                            <strong id="cantidadCuotasPagadas">0</strong>
+                        </div>
+                        <div class="indicador_cuotas no-pagadas">
+                            <span>Cuotas no pagadas</span>
+                            <strong id="cantidadCuotasNoPagadas">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="filtros_historial_cuotas">
+                        <button type="button" class="filtro_historial activo" data-filtro-cuotas="todas">Todas</button>
+                        <button type="button" class="filtro_historial" data-filtro-cuotas="pagadas">Pagadas</button>
+                        <button type="button" class="filtro_historial" data-filtro-cuotas="no-pagadas">No pagadas</button>
+                    </div>
+
+                    <div class="tabla_historial_cuotas">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Período</th>
+                                    <th>Vencimiento</th>
+                                    <th>Estado</th>
+                                    <th>Fecha de pago</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyHistorialCuotas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <section class="modal modal_acciones_socio" id="modalAccionesSocio">
                 <div class="modal_content_acciones">
                     <div class="content_titulo_acciones">
@@ -190,7 +244,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         </div>
                         
                         <div class="data_socio_accion">
-                            <p class="p_texto_cobrador">Socio:</p>
+                            <p class="p_texto_cobrador tituloNombreSocio"></p>
                             <h4 class="dataSocio modal_title"></h4>
                             <p class="dataSocioDniTelefono p_texto"></p>
                         </div>
@@ -254,7 +308,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         </div>
                         
                         <div class="data_socio_accion_modal2">
-                            <p class="p_texto_cobrador">Socio:</p>
+                            <p class="p_texto_cobrador tituloNombreSocio"></p>
                             <h4 class="dataSocio modal_title"></h4>
                             <p class="dataSocioDniTelefono p_texto"></p>
                         </div>
@@ -275,7 +329,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                     </div>
 
                     <div class="modal_datos_editar_socio">
-                        <h3 class="modal_title">Socio:</h3>
+                        <p class="modal_title tituloNombreSocio"></p>
                         <h2 class="dataSocio modal_title"></h2>
                     </div>
 

@@ -14,7 +14,7 @@ $input = json_decode(file_get_contents('php://input'), true);
 
 try {
     match($method) {
-        'POST'      => userLoged($cadenaConexion, $input['usuario'], $input['contrasenia']),
+        'POST'      => userLoged($cadenaConexion, $input['usuario'] ?? '', $input['contrasenia'] ?? ''),
         default     => throw new Exception('Método HTTP no permitido')
     };
 } catch (PDOException $e) {
@@ -32,16 +32,22 @@ try {
 
 
 function userLoged($_cadenaConexion, $_usuario, $_contrasenia) {
-    // ESTAS SON LAS VARIABLES QUE ME DEVUELVE LA LECTURA DEL CUERPO DEL INPUT
-    //         ESTA LINEA DE CODIGO ME SACA LOS ESPACIOS INTERNOS Y EXTERNOS AL MISMO TIEMPO
-    $usuario = preg_replace('/\s+/', ' ', trim($_usuario ?? ''));
-    $contrasenia = trim($_contrasenia ?? ''); 
+    if (!is_string($_usuario) || !is_string($_contrasenia)) {
+        throw new Exception('Los datos ingresados no son válidos.');
+    }
 
-    if (empty($usuario)) throw new Exception('El usuario es obligatorio.');
-    if (empty($contrasenia)) throw new Exception('La contraseña es obligatoria.');
+    $usuario = $_usuario;
+    $contrasenia = $_contrasenia;
+
+    if ($usuario === '') throw new Exception('El usuario es obligatorio.');
+    if (!preg_match('/^[A-Za-z0-9._-]{1,50}$/', $usuario)) {
+        throw new Exception('El usuario contiene caracteres no permitidos.');
+    }
+    if ($contrasenia === '') throw new Exception('La contraseña es obligatoria.');
+    if (strlen($contrasenia) > 1024) throw new Exception('La contraseña no es válida.');
 
     $login = new LoginModel();
-    $logueado = $login->validarUsuario($_cadenaConexion, $_usuario, $_contrasenia);
+    $logueado = $login->validarUsuario($_cadenaConexion, $usuario, $contrasenia);
 
     if (!$logueado) throw new Exception('No se pudo iniciar sesion. Credenciales incorrectas.');
 

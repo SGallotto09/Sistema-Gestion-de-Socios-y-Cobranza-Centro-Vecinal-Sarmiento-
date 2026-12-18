@@ -29,6 +29,7 @@ function iniciarCobrador() {
     let txtDniTelefonoSocio = document.getElementsByClassName('dataSocioDniTelefono');
     const btnAbrirModalEstadoPago = document.getElementById('btnModalEstadoPago');
     const btnAbrirModalVisita = document.getElementById('btnModalVisita');
+    let tituloNombreSocio = document.getElementsByClassName('tituloNombreSocio');
 
     // MODAL REGISTRAR VISITA
     const modalRegistrarVisita = document.getElementById('modalRegistrarVisita');
@@ -61,7 +62,8 @@ function iniciarCobrador() {
         for (let i = 0; i < socios.length; i++) {
             if (idSocio === socios[i].id) {
                 for (let j = 0; j < txtInfoSocio.length; j++) {
-                    txtInfoSocio[j].textContent = `${socios[i].id} - ${socios[i].apellido} ${socios[i].nombre}`;
+                    tituloNombreSocio[j].textContent = `${socios[i].id} - ${socios[i].apellido} ${socios[i].nombre}`
+                    txtInfoSocio[j].textContent = `Direccion: ${socios[i].calle} ${socios[i].altura}`;
                 }
 
                 for (let x = 0; x < txtDniTelefonoSocio.length; x++) {
@@ -289,5 +291,4 @@ function iniciarCobrador() {
 
     obtenerBimestreActual();
     cargarSocios();
-    obtenerCantidadSocios();
 }

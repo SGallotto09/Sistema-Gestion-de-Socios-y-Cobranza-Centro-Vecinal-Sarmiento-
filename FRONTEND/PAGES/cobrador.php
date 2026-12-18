@@ -65,7 +65,7 @@ require_once '../../BACKEND/tasks/validarSesionCobrador.php';
                     </div>
                     
                     <div class="data_socio_accion">
-                        <p class="p_texto_cobrador">Socio:</p>
+                        <p class="p_texto_cobrador tituloNombreSocio"></p>
                         <h4 class="dataSocio modal_title"></h4>
                         <p class="dataSocioDniTelefono p_texto"></p>
                     </div>
@@ -123,7 +123,7 @@ require_once '../../BACKEND/tasks/validarSesionCobrador.php';
                     </div>
                     
                     <div class="data_socio_accion_modal2">
-                        <p class="p_texto_cobrador">Socio:</p>
+                        <p class="p_texto_cobrador tituloNombreSocio"></p>
                         <h4 class="dataSocio modal_title"></h4>
                         <p class="dataSocioDniTelefono p_texto"></p>
                     </div>
@@ -144,7 +144,7 @@ require_once '../../BACKEND/tasks/validarSesionCobrador.php';
                 </div>
 
                 <div class="modal_datos_editar_socio">
-                    <h3 class="modal_title">Socio:</h3>
+                    <p class="modal_title tituloNombreSocio"></p>
                     <h2 class="dataSocio modal_title"></h2>
                 </div>
 

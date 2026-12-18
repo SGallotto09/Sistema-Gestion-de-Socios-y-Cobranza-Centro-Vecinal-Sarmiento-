@@ -21,6 +21,20 @@ class SocioModel {
         return $socios;
     }
 
+    function getSociosDadosDeBaja($conexion) {
+        $query = "SELECT s.id, s.nombre, s.apellido, s.dni, s.telefono, s.barrio, s.calle, s.altura, p.titulo, s.deleted_at
+                  FROM socio AS s
+                  JOIN periodo AS p ON s.id_periodo = p.id
+                  WHERE s.eliminado = 1
+                  ORDER BY s.apellido ASC, s.nombre ASC";
+
+        $stmt = $conexion->prepare($query);
+        $stmt->execute();
+        $socios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return $socios ?: null;
+    }
+
     function getCantidadSocios($conexion) {
         $query = "SELECT COUNT(*) AS cantidad FROM socio AS s 
                 JOIN cuota AS c ON c.id_socio = s.id 
@@ -36,12 +50,19 @@ class SocioModel {
     }
 
     function getSociosCobranza($conexion) {
-        $querySocios = "SELECT s.id, s.nombre, s.apellido, s.dni, s.telefono, s.barrio, s.calle, s.altura, 
-                        c.id AS idCuota, c.estado AS estadoCuota FROM socio AS s
-                    INNER JOIN cuota AS c ON c.id_socio = s.id
+        $querySocios = "SELECT s.id, s.nombre, s.apellido, s.dni, s.telefono, s.barrio, s.calle, s.altura,
+                        c.id AS idCuota,
+                        COALESCE((SELECT pg.estado FROM pago AS pg WHERE pg.id_cuota = c.id ORDER BY pg.id DESC LIMIT 1), 0) AS estadoCuota
+                    FROM socio AS s
+                    INNER JOIN (
+                        SELECT id_socio, MAX(id) AS id_cuota
+                        FROM cuota
+                        WHERE fecha_creacion <= CURDATE()
+                        AND fecha_vencimiento >= CURDATE()
+                        GROUP BY id_socio
+                    ) AS ultimaCuota ON ultimaCuota.id_socio = s.id
+                    INNER JOIN cuota AS c ON c.id = ultimaCuota.id_cuota
                     WHERE s.eliminado IS NULL
-                    AND c.fecha_creacion <= CURDATE()
-                    AND c.fecha_vencimiento >= CURDATE()
                     ORDER BY s.apellido ASC, s.nombre ASC;";
 
         $stmt = $conexion->prepare($querySocios);
@@ -198,6 +219,20 @@ class SocioModel {
         }
 
         return true;
+    }
+
+    function reactivarSocio($conexion, $idSocio, $idAdministrador) {
+        $query = "UPDATE socio SET activo = 1, eliminado = NULL, deleted_by = NULL, deleted_at = NULL, updated_by = :updated_by, updated_at = :updated_at WHERE id = :id AND eliminado = 1";
+
+        $stmt = $conexion->prepare($query);
+        
+        $stmt->execute([
+            'id' => $idSocio,
+            'updated_by' => $idAdministrador,
+            'updated_at' => date('Y-m-d'),
+        ]);
+
+        return $stmt->rowCount() > 0;
     }
 
     function darDeBajaSocio($conexion, $idSocio) {

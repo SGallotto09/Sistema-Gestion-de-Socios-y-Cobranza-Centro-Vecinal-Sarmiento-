@@ -26,7 +26,11 @@ $input = json_decode(file_get_contents('php://input'), true);
 
 try {
     if ($method === 'GET') {
-        getCuotasSinPagarController($cadenaConexion);
+        if (($_GET['accion'] ?? '') === 'historialSocio') {
+            getHistorialCuotasSocioController($cadenaConexion, $_GET['idSocio'] ?? null);
+        } else {
+            getCuotasSinPagarController($cadenaConexion);
+        }
     }
 }
 catch (PDOException $e) {
@@ -37,7 +41,7 @@ catch (PDOException $e) {
 }
 catch (Exception $e) {
     http_response_code(400);
-    echo json_enocde([
+    echo json_encode([
         'message' => $e->getMessage()
     ]);
 }
@@ -50,5 +54,17 @@ function getCuotasSinPagarController($_cadenaConexion) {
     echo json_encode([
         'cuotasSinPagar' => $cuotasSinPagar
     ]);
+}
+
+function getHistorialCuotasSocioController($_cadenaConexion, $_idSocio) {
+    if (!filter_var($_idSocio, FILTER_VALIDATE_INT) || $_idSocio <= 0) {
+        throw new Exception('El número de socio no es válido.');
+    }
+
+    $cuotaModel = new CuotaModel();
+    $historial = $cuotaModel->getHistorialCuotasSocio($_cadenaConexion, $_idSocio);
+
+    http_response_code(200);
+    echo json_encode($historial);
 }
 ?>

@@ -12,13 +12,22 @@ function iniciarLogin() {
     const txtContrasenia = document.getElementById('txtContrasenia');
     const btnIniciarSesion = document.getElementById('btnIniciarSesion');
 
+    txtUsuario.addEventListener('input', () => {
+        txtUsuario.value = txtUsuario.value.replace(/\s/g, '');
+    });
+
     btnIniciarSesion.addEventListener('click', async () => {
-        if (txtUsuario.value.trim() === '') {
+        if (txtUsuario.value === '') {
             alert('El usuario es obligatorio');
             return;
         }
 
-        if (txtContrasenia.value.trim() === '') {
+        if (!/^[A-Za-z0-9._-]{1,50}$/.test(txtUsuario.value)) {
+            mostrarModalError('Usuario inválido', 'Usá solo letras sin tilde, números, punto, guion o guion bajo.');
+            return;
+        }
+
+        if (txtContrasenia.value === '') {
             alert('La contrasenia es obligatoria');
             return;
         }

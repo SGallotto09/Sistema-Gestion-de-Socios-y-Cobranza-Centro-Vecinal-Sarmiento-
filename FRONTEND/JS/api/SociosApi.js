@@ -7,6 +7,32 @@ export class SocioApi {
         return socios;
     }
 
+    async obtenerSociosDadosDeBaja() {
+        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php?accion=bajas');
+
+        const socios = await response.json();
+        if (!response.ok) throw new Error(socios.message || 'No se pudieron cargar los socios dados de baja.');
+
+        return socios;
+    }
+
+    async reactivarSocio(id) {
+        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id: id
+            }),
+        });
+        const resultado = await response.json();
+
+        if (!response.ok) throw new Error(resultado.message || 'No se pudo reactivar el socio.');
+
+        return resultado;
+    }
+
     async obtenerSociosCobranza() {
         const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php?accion=cobranza');
 

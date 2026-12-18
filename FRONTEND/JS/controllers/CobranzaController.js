@@ -1,4 +1,5 @@
 import { SocioApi } from "../api/SociosApi.js";
+import { CuotasApi } from "../api/CuotasApi.js";
 import { PagosApi } from "../api/PagosApi.js";
 import { LinkAccesoApi } from "../api/LinkAccesoApi.js";
 import { UserApi } from "../api/UsuariosApi.js";
@@ -14,6 +15,7 @@ function iniciarCobranza() {
 
     // INSTANCIAS DE CLASES
     const socioApi = new SocioApi();
+    const cuotasApi = new CuotasApi();
     const pagosApi = new PagosApi();
     const linkAccesoApi = new LinkAccesoApi();
     const userApi = new UserApi();
@@ -35,7 +37,6 @@ function iniciarCobranza() {
     const sociosPorPagina = 10;
     const visitasCache = new Map();
     let versionRender = 0;
-    let cobradores = null;
     const contenedorPaginas = document.getElementById('contenedorPaginas');
     const btnAnterior = document.getElementById("btnAnterior");
     const btnSiguiente = document.getElementById("btnSiguiente");
@@ -43,12 +44,28 @@ function iniciarCobranza() {
 
     //                        MODALES
 
+    const modalHistorialCuotas = document.getElementById('modalHistorialCuotas');
+    const nombreHistorialSocio = document.getElementById('nombreHistorialSocio');
+    const historialIdSocio = document.getElementById('historialIdSocio');
+    const historialApellidoSocio = document.getElementById('historialApellidoSocio');
+    const historialNombreSocio = document.getElementById('historialNombreSocio');
+    const historialDniSocio = document.getElementById('historialDniSocio');
+    const historialTelefonoSocio = document.getElementById('historialTelefonoSocio');
+    const cantidadCuotasPagadas = document.getElementById('cantidadCuotasPagadas');
+    const cantidadCuotasNoPagadas = document.getElementById('cantidadCuotasNoPagadas');
+    const tbodyHistorialCuotas = document.getElementById('tbodyHistorialCuotas');
+    const filtrosHistorialCuotas = document.querySelectorAll('.filtro_historial');
+    let historialCuotas = [];
+    let filtroHistorialCuotas = 'todas';
+    let versionHistorial = 0;
+
     let txtInfoSocio = document.getElementsByClassName('dataSocio');
     // MODAL ACCIONES SOCIO
     const modalAccionesSocio = document.getElementById('modalAccionesSocio');
     let txtDniTelefonoSocio = document.getElementsByClassName('dataSocioDniTelefono');
     const btnAbrirModalEstadoPago = document.getElementById('btnModalEstadoPago');
     const btnAbrirModalVisita = document.getElementById('btnModalVisita');
+    let tituloNombreSocio = document.getElementsByClassName('tituloNombreSocio');
 
     // MODAL REGISTRAR VISITA
     const modalRegistrarVisita = document.getElementById('modalRegistrarVisita');
@@ -97,11 +114,25 @@ function iniciarCobranza() {
         await filtrarSociosPorFiltro(txtSelectFiltro.value);
     });
 
+    filtrosHistorialCuotas.forEach(boton => {
+        boton.addEventListener('click', () => {
+            filtroHistorialCuotas = boton.dataset.filtroCuotas;
+            filtrosHistorialCuotas.forEach(filtro => filtro.classList.remove('activo'));
+            boton.classList.add('activo');
+            mostrarHistorialCuotas();
+        });
+    });
+
     btnAbrirModalLinkAcceso.addEventListener('click', async () => {
         openModal(modalLinkAcceso);
 
-        if (cobradores === null) {
+        try {
             await cargarCobradores();
+        } catch (error) {
+            mostrarModalError(
+                'Error al cargar cobradores',
+                error.message
+            );
         }
     });
 
@@ -111,39 +142,35 @@ function iniciarCobranza() {
 
     tbodySocios.addEventListener('click', async (e) => {
         const botonEditar = e.target.closest('.lapiz');
+        const celdaHistorial = e.target.closest('.celda-historial-socio');
         const fila = e.target.closest('tr');
 
-        if (!fila) return;
+        if (!fila || !fila.dataset.id) return;
 
-        const idSocio = parseInt(fila.dataset.id);
-        idCuota = parseInt(fila.dataset.idCuota);
-        txtNumeroCuotaSocio.textContent = `Numero cuota: ${idCuota}`;
-
-        for (let i = 0; i < socios.length; i++) {
-            if (idSocio === socios[i].id) {
-                for (let j = 0; j < txtInfoSocio.length; j++) {
-                    txtInfoSocio[j].textContent = `${socios[i].id} - ${socios[i].apellido} ${socios[i].nombre}`;
-                }
-
-                for (let x = 0; x < txtDniTelefonoSocio.length; x++) {
-                    txtDniTelefonoSocio[x].textContent = `DNI: ${formatearDNI(socios[i].dni)}  |  Telefono: ${socios[i].telefono}`;
-                }
-
-                estadoOriginalPago = parseInt(socios[i].estadoCuota);
-                if (estadoOriginalPago === 0) {
-                    estadoOriginalPago = 'noPagado'
-                }
-                else {
-                    estadoOriginalPago = 'pagado'
-                }
-                break;
-            }
-        }
-
-        txtContadorVisitas.textContent = await obtenerCantidadVisitasPorCuota(idCuota);
+        const socio = socios.find(item => Number(item.id) === Number(fila.dataset.id));
+        if (!socio) return;
 
         if (botonEditar) {
+            idCuota = parseInt(fila.dataset.idCuota);
+            txtNumeroCuotaSocio.textContent = `Numero cuota: ${idCuota}`;
+
+            for (let j = 0; j < txtInfoSocio.length; j++) {
+                tituloNombreSocio[j].textContent = `${socio.id} - ${socio.apellido} ${socio.nombre}`;
+                txtInfoSocio[j].textContent = `Direccion: ${socio.calle} ${socio.altura}`;
+            }
+
+            for (let x = 0; x < txtDniTelefonoSocio.length; x++) {
+                txtDniTelefonoSocio[x].textContent = `DNI: ${formatearDNI(socio.dni)} | Telefono: ${socio.telefono}`;
+            }
+
+            estadoOriginalPago = Number(socio.estadoCuota) === 1 ? 'pagado' : 'noPagado';
+            txtContadorVisitas.textContent = await obtenerCantidadVisitasPorCuota(idCuota);
             openModal(modalAccionesSocio);
+            return;
+        }
+
+        if (celdaHistorial) {
+            await abrirHistorialSocio(socio);
         }
     });
 
@@ -301,15 +328,26 @@ function iniciarCobranza() {
     }
 
     async function cargarCobradores() {
-        cobradores = await userApi.getUsuarios('Cobrador');
+        const cobradoresActualizados = await userApi.getUsuarios('Cobrador');
 
-        cobradores.forEach(cobrador => {
+        selectCobradores.innerHTML = '';
+
+        const opcionInicial = document.createElement('option');
+
+        opcionInicial.value = '';
+        opcionInicial.textContent = 'Seleccione un usuario';
+
+        selectCobradores.appendChild(opcionInicial);
+
+        cobradoresActualizados.forEach(cobrador => {
+
             const option = document.createElement('option');
 
             option.value = cobrador.id;
             option.textContent = cobrador.nombre + ' ' + cobrador.apellido;
 
             selectCobradores.appendChild(option);
+
         });
     }
 
@@ -364,16 +402,20 @@ function iniciarCobranza() {
         for (let i = 0; i < sociosPagina.length; i++) {
 
             let estadoCuota = 'no-pagado';
+            let textoEstadoCuota = 'No pagado';
             let estadoVisita = 'no-visitado';
+            let textoEstadoVisita = 'No visitado';
 
             const visitasCuota = cantidadesVisitas[i];
 
-            if (sociosPagina[i].estadoCuota == 1) {
+            if (Number(sociosPagina[i].estadoCuota) === 1) {
                 estadoCuota = 'pagado';
+                textoEstadoCuota = 'Pagado';
             }
 
             if (visitasCuota >= 1) {
                 estadoVisita = 'visitado';
+                textoEstadoVisita = 'Visitado';
             }
 
             filas += `
@@ -381,23 +423,23 @@ function iniciarCobranza() {
                     data-id="${sociosPagina[i].id}" 
                     data-id-cuota="${sociosPagina[i].idCuota}"
                 >
-                    <td>${sociosPagina[i].id}</td>
-                    <td>${sociosPagina[i].apellido}</td>
-                    <td>${sociosPagina[i].nombre}</td>
-                    <td>${sociosPagina[i].dni}</td>
-                    <td>${sociosPagina[i].telefono}</td>
+                    <td class="celda-historial-socio" title="Ver historial de cuotas"><span class="dato-historial-socio">${sociosPagina[i].id}</span></td>
+                    <td class="celda-historial-socio" title="Ver historial de cuotas"><span class="dato-historial-socio">${sociosPagina[i].apellido}</span></td>
+                    <td class="celda-historial-socio" title="Ver historial de cuotas"><span class="dato-historial-socio">${sociosPagina[i].nombre}</span></td>
+                    <td class="celda-historial-socio" title="Ver historial de cuotas"><span class="dato-historial-socio">${sociosPagina[i].dni}</span></td>
+                    <td class="celda-historial-socio" title="Ver historial de cuotas"><span class="dato-historial-socio">${sociosPagina[i].telefono}</span></td>
 
-                    <td>
-                        <div class="estado">
+                    <td class="celda-historial-socio" title="Ver historial de cuotas">
+                        <div class="estado dato-historial-socio">
                             <span class="punto ${estadoCuota}"></span>
-                            <span>Pagado</span>
+                            <span>${textoEstadoCuota}</span>
                         </div>
                     </td>
 
-                    <td>
-                        <div class="estado">
+                    <td class="celda-historial-socio" title="Ver historial de cuotas">
+                        <div class="estado dato-historial-socio">
                             <span class="punto ${estadoVisita}"></span>
-                            <span>Visitado</span>
+                            <span>${textoEstadoVisita}</span>
                         </div>
                     </td>
 
@@ -617,6 +659,92 @@ function iniciarCobranza() {
 
     function formatearDNI(dni) {
         return new Intl.NumberFormat('es-AR').format(dni);
+    }
+
+    async function abrirHistorialSocio(socio) {
+        const versionActual = ++versionHistorial;
+        historialCuotas = [];
+        historialIdSocio.textContent = socio.id;
+        historialApellidoSocio.textContent = socio.apellido;
+        historialNombreSocio.textContent = socio.nombre;
+        historialDniSocio.textContent = formatearDNI(socio.dni);
+        historialTelefonoSocio.textContent = socio.telefono;
+        nombreHistorialSocio.textContent = `${socio.apellido} ${socio.nombre}`;
+        cantidadCuotasPagadas.textContent = '0';
+        cantidadCuotasNoPagadas.textContent = '0';
+        tbodyHistorialCuotas.innerHTML = '<tr><td colspan="4">Cargando historial...</td></tr>';
+        filtroHistorialCuotas = 'todas';
+        filtrosHistorialCuotas.forEach(filtro => filtro.classList.toggle('activo', filtro.dataset.filtroCuotas === 'todas'));
+        filtrosHistorialCuotas.forEach(filtro => filtro.disabled = true);
+        openModal(modalHistorialCuotas);
+
+        try {
+            const cuotas = await cuotasApi.getHistorialCuotasSocio(socio.id);
+            if (versionActual !== versionHistorial) return;
+
+            historialCuotas = Array.isArray(cuotas) ? cuotas : [];
+            cantidadCuotasPagadas.textContent = historialCuotas.filter(cuota => Number(cuota.estado) === 1).length;
+            cantidadCuotasNoPagadas.textContent = historialCuotas.filter(cuota => Number(cuota.estado) !== 1).length;
+            filtrosHistorialCuotas.forEach(filtro => filtro.disabled = false);
+            mostrarHistorialCuotas();
+        } catch (error) {
+            if (versionActual !== versionHistorial) return;
+
+            tbodyHistorialCuotas.innerHTML = '';
+            const fila = document.createElement('tr');
+            const celda = document.createElement('td');
+            celda.colSpan = 4;
+            celda.textContent = error.message;
+            fila.appendChild(celda);
+            tbodyHistorialCuotas.appendChild(fila);
+        }
+    }
+
+    function mostrarHistorialCuotas() {
+        const cuotasMostrar = historialCuotas.filter(cuota => {
+            if (filtroHistorialCuotas === 'pagadas') return Number(cuota.estado) === 1;
+            if (filtroHistorialCuotas === 'no-pagadas') return Number(cuota.estado) !== 1;
+            return true;
+        });
+
+        tbodyHistorialCuotas.innerHTML = '';
+
+        if (cuotasMostrar.length === 0) {
+            const fila = document.createElement('tr');
+            const celda = document.createElement('td');
+            celda.colSpan = 4;
+            celda.textContent = historialCuotas.length === 0
+                ? 'Este socio todavía no tiene cuotas registradas.'
+                : 'No hay cuotas para este filtro.';
+            fila.appendChild(celda);
+            tbodyHistorialCuotas.appendChild(fila);
+            return;
+        }
+
+        cuotasMostrar.forEach(cuota => {
+            const pagada = Number(cuota.estado) === 1;
+            const fila = document.createElement('tr');
+            const periodo = document.createElement('td');
+            const vencimiento = document.createElement('td');
+            const estado = document.createElement('td');
+            const fechaPago = document.createElement('td');
+
+            periodo.textContent = cuota.periodo || '—';
+            vencimiento.textContent = formatearFecha(cuota.fecha_vencimiento);
+            estado.textContent = pagada ? 'Pagada' : 'No pagada';
+            estado.className = pagada ? 'estado-historial pagada' : 'estado-historial no-pagada';
+            fechaPago.textContent = pagada ? formatearFecha(cuota.fecha_pago) : '—';
+
+            fila.append(periodo, vencimiento, estado, fechaPago);
+            tbodyHistorialCuotas.appendChild(fila);
+        });
+    }
+
+    function formatearFecha(fecha) {
+        if (!fecha) return '—';
+
+        const partes = String(fecha).substring(0, 10).split('-');
+        return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : fecha;
     }
 
     async function cargarVisitasDeTodosLosSocios() {

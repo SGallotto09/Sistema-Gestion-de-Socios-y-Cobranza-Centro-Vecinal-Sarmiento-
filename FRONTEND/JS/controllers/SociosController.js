@@ -26,6 +26,7 @@ function iniciarSocios() {
     const tbodySocios = document.getElementById('tbodySocios');
     let socios = [];
     let sociosFiltrados = [];
+    let mostrandoBajas = false;
     let paginaActual = 1;
     const sociosPorPagina = 10;
 
@@ -105,13 +106,23 @@ function iniciarSocios() {
         }
     });
 
-    txtSelectFiltro.addEventListener('change', () => {
-        filtrarSociosPorFiltro(txtSelectFiltro.value);
+    txtSelectFiltro.addEventListener('change', async () => {
+        try {
+            await filtrarSociosPorFiltro(txtSelectFiltro.value);
+        } catch (error) {
+            mostrarModalError('Error al cargar socios', error.message);
+        }
     });
 
     tbodySocios.addEventListener('click', (e) => {
+        const botonReactivar = e.target.closest('.reactivar');
         const botonEditar = e.target.closest('.lapiz');
         const botonEliminar = e.target.closest('.tacho');
+
+        if (botonReactivar) {
+            reactivarSocio(botonReactivar.closest('tr').dataset.id);
+            return;
+        }
 
         if (botonEditar) {
             completarCamposConDatosFila(botonEditar.closest('tr'));
@@ -164,7 +175,7 @@ function iniciarSocios() {
     }
 
     async function cargarSocios() {
-        socios = await socioApi.obtenerSocios();
+        socios = mostrandoBajas ? await socioApi.obtenerSociosDadosDeBaja() : await socioApi.obtenerSocios();
         socios = Array.isArray(socios) ? socios : [];
 
         sociosFiltrados = socios;
@@ -174,9 +185,18 @@ function iniciarSocios() {
         crearPaginacion();
     }
 
+    async function reactivarSocio(id) {
+        try {
+            const resultado = await socioApi.reactivarSocio(id);
+            mostrarModalExito('Socio reactivado', resultado.message);
+            await cargarSocios();
+        } catch (error) {
+            mostrarModalError('Error al reactivar el socio', error.message);
+        }
+    }
+
     async function darDeAltaSocio() {
-        if (!validarCampos(txtNombreAlta, txtApellidoAlta, txtDniAlta, txtTelefonoAlta, txtBarrioAlta, txtCalleAlta,
-            txtAlturaAlta)) return;
+        if (!validarCampos(txtNombreAlta, txtApellidoAlta, txtDniAlta, txtTelefonoAlta, txtBarrioAlta, txtCalleAlta, txtAlturaAlta)) return;
 
         try {
             const nuevoSocio = await socioApi.darDeAltaSocio(
@@ -238,11 +258,11 @@ function iniciarSocios() {
     async function eliminarSocio() {
         try {
             const data = await socioApi.eliminarSocio(idEliminar);
-            mostrarModalExito('Socio eliminado', data.message);
+            mostrarModalExito('Socio dado de baja', data.message);
 
             return true;
         } catch (error) {
-            mostrarModalError('Error al eliminar el socio', error.message);
+            mostrarModalError('Error al dar de baja el socio', error.message);
             return false;
         }
     }
@@ -262,10 +282,10 @@ function iniciarSocios() {
                                 <i data-lucide="users-round"></i>
                             </div>
 
-                            <h3>No hay socios registrados</h3>
+                        <h3>${mostrandoBajas ? 'No hay socios dados de baja' : 'No hay socios registrados'}</h3>
 
                             <p>
-                                Actualmente no hay socios para mostrar.
+                            ${mostrandoBajas ? 'No hay socios dados de baja para mostrar.' : 'Actualmente no hay socios para mostrar.'}
                             </p>
                         </div>
                     </td>
@@ -298,8 +318,9 @@ function iniciarSocios() {
                     <td>${sociosPagina[i].altura}</td>
                     <td>${sociosPagina[i].titulo}</td>
                     <td>
-                        <i data-lucide="pencil" class="iconoTabla lapiz"></i>
-                        <i data-lucide="trash-2" class="iconoTabla tacho"></i>
+                        ${mostrandoBajas
+                            ? '<i data-lucide="user-round-check" class="iconoTabla reactivar" title="Reactivar socio" role="button" aria-label="Reactivar socio"></i>'
+                            : '<i data-lucide="pencil" class="iconoTabla lapiz"></i><i data-lucide="trash-2" class="iconoTabla tacho"></i>'}
                     </td>
                 </tr>`;
         }
@@ -413,8 +434,26 @@ function iniciarSocios() {
         crearPaginacion();
     }
 
-    function filtrarSociosPorFiltro(filtro) {
+    async function filtrarSociosPorFiltro(filtro) {
         paginaActual = 1;
+
+        if (filtro === 'Dados de baja') {
+            mostrandoBajas = true;
+            document.querySelector('.header h1').textContent = 'Socios dados de baja';
+            socios = await socioApi.obtenerSociosDadosDeBaja();
+            socios = Array.isArray(socios) ? socios : [];
+            sociosFiltrados = socios;
+            mostrarPagina();
+            crearPaginacion();
+            return;
+        }
+
+        if (mostrandoBajas) {
+            mostrandoBajas = false;
+            document.querySelector('.header h1').textContent = 'Socios';
+            socios = await socioApi.obtenerSocios();
+            socios = Array.isArray(socios) ? socios : [];
+        }
 
         if (filtro === '' || filtro === 'Filtro') {
             sociosFiltrados = socios;
@@ -474,112 +513,168 @@ function iniciarSocios() {
 
     function validarCampos(nombre, apellido, dni, telefono, barrio, calle, altura) {
 
-        const apellidoLimpio = apellido.value.trim(); 
+    const apellidoLimpio = apellido.value.trim();
 
-        if (apellidoLimpio === '') { 
-            alert('El apellido del socio es obligatorio.'); 
-            apellido.focus(); 
-            return false; 
-        } 
-        
-        if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(apellidoLimpio)) { 
-            alert('El apellido solo puede contener letras y espacios.'); 
-            apellido.focus(); 
-            return false; 
-        }
+    if (apellidoLimpio === '') {
+        mostrarModalError(
+            'Dato obligatorio',
+            'El apellido del socio es obligatorio.'
+        );
 
-        if (apellido.value.trim() === '') {
-            alert('El apellido del socio es obligatorio.');
-            apellido.focus();
-            return false;
-        }
-
-        const nombreLimpio = nombre.value.trim(); 
-        
-        if (nombreLimpio === '') { 
-            alert('El nombre del socio es obligatorio.'); 
-            nombre.focus(); 
-            return false; 
-        } 
-        
-        if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombreLimpio)) { 
-            alert('El nombre solo puede contener letras y espacios.'); 
-            nombre.focus(); return false; 
-        } 
-
-        const dniLimpio = dni.value.trim();
-
-        if (dniLimpio === '') {
-            alert('El DNI del socio es obligatorio.');
-            dni.focus();
-            return false;
-        }
-
-        if (dniLimpio <= -1) {
-            alert('El DNI no puede ser negativo.')
-            dni.focus();
-            return;
-        }
-
-        if (!/^\d+$/.test(dniLimpio)) {
-            alert('El DNI solo puede contener números.');
-            dni.focus();
-            return false;
-        }
-
-        if (dniLimpio.length < 7 || dniLimpio.length > 8) {
-            alert('El DNI debe tener entre 7 y 8 dígitos.');
-            dni.focus();
-            return false;
-        }
-
-        const telefonoLimpio = telefono.value.trim();
-
-        if (telefonoLimpio === '') {
-            alert('El teléfono es obligatorio.');
-            telefono.focus();
-            return false;
-        }
-
-        if (!/^\d+$/.test(telefonoLimpio)) {
-            alert('El teléfono solo puede contener números.');
-            telefono.focus();
-            return false;
-        }
-
-        if (telefonoLimpio.length < 10 || telefonoLimpio.length > 12) {
-            alert('El numero de teléfono debe contener entre 10 y 12 digitos');
-            return false;
-        }
-
-        if (barrio.value.trim() === '') {
-            alert('El barrio es obligatorio.');
-            barrio.focus();
-            return false;
-        }
-
-        if (calle.value.trim() === '') {
-            alert('La calle es obligatoria.');
-            calle.focus();
-            return false;
-        }
-
-        const alturaLimpia = altura.value.trim();
-
-        if (alturaLimpia === '') {
-            alert('La altura es obligatoria.');
-            altura.focus();
-            return false;
-        }
-
-        if (!/^\d+$/.test(alturaLimpia)) {
-            alert('La altura solo puede contener números.');
-            altura.focus();
-            return false;
-        }
-
-        return true;
+        apellido.focus();
+        return false;
     }
+
+    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(apellidoLimpio)) {
+        mostrarModalError(
+            'Dato inválido',
+            'El apellido solo puede contener letras y espacios.'
+        );
+
+        apellido.focus();
+        return false;
+    }
+
+    const nombreLimpio = nombre.value.trim();
+
+    if (nombreLimpio === '') {
+        mostrarModalError(
+            'Dato obligatorio',
+            'El nombre del socio es obligatorio.'
+        );
+
+        nombre.focus();
+        return false;
+    }
+
+    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombreLimpio)) {
+        mostrarModalError(
+            'Dato inválido',
+            'El nombre solo puede contener letras y espacios.'
+        );
+
+        nombre.focus();
+        return false;
+    }
+
+    const dniLimpio = dni.value.trim();
+
+    if (dniLimpio === '') {
+        mostrarModalError(
+            'Dato obligatorio',
+            'El DNI del socio es obligatorio.'
+        );
+
+        dni.focus();
+        return false;
+    }
+
+    if (dniLimpio <= -1) {
+        mostrarModalError(
+            'Dato inválido',
+            'El DNI no puede ser negativo.'
+        );
+
+        dni.focus();
+        return false;
+    }
+
+    if (!/^\d+$/.test(dniLimpio)) {
+        mostrarModalError(
+            'Dato inválido',
+            'El DNI solo puede contener números.'
+        );
+
+        dni.focus();
+        return false;
+    }
+
+    if (dniLimpio.length < 7 || dniLimpio.length > 8) {
+        mostrarModalError(
+            'Dato inválido',
+            'El DNI debe tener entre 7 y 8 dígitos.'
+        );
+
+        dni.focus();
+        return false;
+    }
+
+    const telefonoLimpio = telefono.value.trim();
+
+    if (telefonoLimpio === '') {
+        mostrarModalError(
+            'Dato obligatorio',
+            'El teléfono es obligatorio.'
+        );
+
+        telefono.focus();
+        return false;
+    }
+
+    if (!/^\d+$/.test(telefonoLimpio)) {
+        mostrarModalError(
+            'Dato inválido',
+            'El teléfono solo puede contener números.'
+        );
+
+        telefono.focus();
+        return false;
+    }
+
+    if (telefonoLimpio.length < 10 || telefonoLimpio.length > 12) {
+        mostrarModalError(
+            'Dato inválido',
+            'El número de teléfono debe contener entre 10 y 12 dígitos.'
+        );
+
+        telefono.focus();
+        return false;
+    }
+
+    if (barrio.value.trim() === '') {
+        mostrarModalError(
+            'Dato obligatorio',
+            'El barrio es obligatorio.'
+        );
+
+        barrio.focus();
+        return false;
+    }
+
+    if (calle.value.trim() === '') {
+        mostrarModalError(
+            'Dato obligatorio',
+            'La calle es obligatoria.'
+        );
+
+        calle.focus();
+        return false;
+    }
+
+    const alturaLimpia = altura.value.trim();
+
+    if (alturaLimpia === '') {
+        mostrarModalError(
+            'Dato obligatorio',
+            'La altura es obligatoria.'
+        );
+
+        altura.focus();
+        return false;
+    }
+
+    if (!/^\d+$/.test(alturaLimpia)) {
+        mostrarModalError(
+            'Dato inválido',
+            'La altura solo puede contener números.'
+        );
+
+        altura.focus();
+        return false;
+    }
+
+    return true;
+}
 
     function limpiarCamposAltaSocio() {
         txtApellidoAlta.value = '';

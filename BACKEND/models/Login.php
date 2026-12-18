@@ -2,7 +2,7 @@
 
 class LoginModel {
     function validarUsuario($conexion, $usuario, $contrasenia) {
-        $query = "SELECT * FROM usuario WHERE usuario = :usuario";
+        $query = "SELECT id, usuario, nombre, apellido, rol, contrasenia FROM usuario WHERE usuario = :usuario";
 
         $stmt = $conexion->prepare($query);
 
@@ -16,7 +16,13 @@ class LoginModel {
 
         if (!password_verify($contrasenia, $usuarioEncontrado['contrasenia'])) return false;
 
-        return $usuarioEncontrado;
+        return [
+            'id' => $usuarioEncontrado['id'],
+            'usuario' => $usuarioEncontrado['usuario'],
+            'nombre' => $usuarioEncontrado['nombre'],
+            'apellido' => $usuarioEncontrado['apellido'],
+            'rol' => $usuarioEncontrado['rol'],
+        ];
     }
 }
 

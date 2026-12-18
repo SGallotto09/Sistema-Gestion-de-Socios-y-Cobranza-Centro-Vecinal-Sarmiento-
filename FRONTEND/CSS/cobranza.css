@@ -10,6 +10,258 @@
     color: var(--texto-principal);
 }
 
+.modal_historial_socio {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background-color: var(--bg-overlay);
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+}
+
+.modal_content_historial_socio {
+    width: 95%;
+    max-width: 1050px;
+    height: 88vh;
+    max-height: 900px;
+    min-height: 520px;
+    padding: 22px;
+    border-radius: 12px;
+    background-color: var(--bg-body);
+    color: var(--texto-principal);
+    display: grid;
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    gap: 16px;
+}
+
+.modal_header_historial_socio {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 12px;
+}
+
+.modal_header_historial_socio h2,
+.modal_header_historial_socio p {
+    margin: 0;
+}
+
+.modal_header_historial_socio p {
+    margin-top: 5px;
+    color: var(--placeholder);
+}
+
+.boton_volver_historial {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--bg-card);
+    color: var(--texto-principal);
+    font: inherit;
+    cursor: pointer;
+}
+
+.boton_volver_historial:hover {
+    background-color: var(--border-color);
+}
+
+.datos_historial_socio {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.datos_historial_socio div {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.datos_historial_socio span,
+.indicador_cuotas span {
+    color: var(--texto-secundario);
+    font-size: 14px;
+}
+
+.datos_historial_socio strong {
+    overflow-wrap: anywhere;
+}
+
+.resumen_historial_cuotas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.indicador_cuotas {
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--bg-card);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.indicador_cuotas strong {
+    font-size: 26px;
+}
+
+.indicador_cuotas.pagadas strong,
+.estado-historial.pagada {
+    color: var(--boton);
+}
+
+.indicador_cuotas.no-pagadas strong,
+.estado-historial.no-pagada {
+    color: var(--icon-delete);
+}
+
+.filtros_historial_cuotas {
+    display: flex;
+    gap: 8px;
+}
+
+.filtro_historial {
+    padding: 9px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background-color: var(--bg-card);
+    color: var(--texto-principal);
+    cursor: pointer;
+}
+
+.filtro_historial.activo {
+    border-color: var(--boton);
+    background-color: var(--boton);
+    color: white;
+}
+
+.filtro_historial:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.tabla_historial_cuotas {
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--bg-card);
+}
+
+.tabla_historial_cuotas table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    color: var(--texto-principal);
+}
+
+.tabla_historial_cuotas th,
+.tabla_historial_cuotas td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+.estado-historial {
+    font-weight: 700;
+}
+
+.celda-historial-socio {
+    cursor: pointer;
+}
+
+.cuerpo_tabla td {
+    transition: background-color 0.18s ease;
+}
+
+.celda-historial-socio .dato-historial-socio {
+    display: inline-block;
+    transition: transform 0.18s ease;
+}
+
+.cuerpo_tabla tr:hover > td {
+    background-color: var(--bg-info);
+}
+
+.cuerpo_tabla tr:has(.celda-historial-socio:hover) .dato-historial-socio,
+.cuerpo_tabla tr:has(.celda-historial-socio:hover) .lapiz {
+    transform: translateY(-3px);
+}
+
+.cuerpo_tabla tr:has(.lapiz:hover) .dato-historial-socio,
+.cuerpo_tabla tr:has(.lapiz:hover) .lapiz {
+    transform: none;
+    transition: none;
+}
+
+@media (max-width: 768px) {
+    .modal_historial_socio {
+        padding: 10px;
+    }
+
+    .modal_content_historial_socio {
+        width: 100%;
+        height: 92vh;
+        min-height: 0;
+        padding: 14px;
+        gap: 12px;
+        grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    }
+
+    .modal_header_historial_socio {
+        align-items: flex-start;
+    }
+
+    .modal_header_historial_socio h2 {
+        font-size: 20px;
+    }
+
+    .boton_volver_historial {
+        padding: 8px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .datos_historial_socio {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .datos_historial_socio div {
+        padding: 8px;
+        font-size: 14px;
+    }
+
+    .filtro_historial {
+        flex: 1;
+        padding: 8px 6px;
+        font-size: 13px;
+    }
+
+    .tabla_historial_cuotas th,
+    .tabla_historial_cuotas td {
+        padding: 10px;
+        font-size: 13px;
+    }
+}
+
 .header {
     grid-area: header;
     border-bottom: 1px solid var(--border-color);
@@ -212,8 +464,10 @@ td {
 }
 
 .punto{
+    display: inline-block;
     width: 16px;
     height: 16px;
+    flex: 0 0 16px;
     border-radius: 50%;
 }
 
