@@ -1,6 +1,6 @@
 export class UserApi {
     async getUsuarios(rol) {
-        const response = await fetch(`http://localhost/Proyecto/BACKEND/controllers/UserController.php?rol=${rol}`);
+        const response = await fetch(`/Proyecto/BACKEND/controllers/UserController.php?rol=${encodeURIComponent(rol)}`);
 
         const usuarios = await response.json();
 
@@ -12,7 +12,7 @@ export class UserApi {
     }
 
     async getUsuarioById(id, rol) {
-        const response = await fetch('http://localhost/Proyecto/BACKEND/controllers/UserController.php', {
+        const response = await fetch('/Proyecto/BACKEND/controllers/UserController.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

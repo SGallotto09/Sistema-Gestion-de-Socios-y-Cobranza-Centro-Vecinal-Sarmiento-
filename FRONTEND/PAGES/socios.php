@@ -137,7 +137,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                             <th>Apellido</th>
                             <th>Nombre</th>
                             <th>DNI</th>
-                            <th>Telefono</th>
+                            <th>Teléfono</th>
                             <th>Barrio</th>
                             <th>Calle</th>
                             <th>Altura</th>
@@ -203,8 +203,8 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         </div>
 
                         <div class="telefono_socio">
-                            <h3 class="modal_title">Telefono:</h3>
-                            <input class="input_form_alta_socio" type="text" placeholder="Ingrese el telefono" id="txtTelefonoSocioAlta">
+                            <h3 class="modal_title">Teléfono:</h3>
+                            <input class="input_form_alta_socio" type="text" placeholder="Ingrese el teléfono" id="txtTelefonoSocioAlta">
                         </div>
 
                         <div class="barrio_socio">
@@ -271,8 +271,8 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         </div>
 
                         <div class="telefono_socio">
-                            <h3 class="modal_title">Telefono:</h3>
-                            <input class="input_form_alta_socio" type="text" placeholder="Ingrese el telefono" id="txtTelefonoSocioEditar">
+                            <h3 class="modal_title">Teléfono:</h3>
+                            <input class="input_form_alta_socio" type="text" placeholder="Ingrese el teléfono" id="txtTelefonoSocioEditar">
                         </div>
 
                         <div class="barrio_socio">

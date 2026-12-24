@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Listado de Socios</title>
+    <title>Lista de cobranza</title>
 
     <link rel="stylesheet" href="../CSS/plantillaImprecion.css">
 </head>
@@ -21,7 +21,8 @@
 
         <header class="encabezado">
             <h1>Centro Vecinal Sarmiento</h1>
-            <h2>Listado de Socios</h2>
+            <h2>Lista de cobranza para el cobrador</h2>
+            <p class="descripcion-lista">Incluye a los socios con la cuota del bimestre actual pendiente de pago. Está ordenada por barrio, calle y altura para facilitar la recorrida.</p>
 
             <div class="informacion">
                 <span id="fecha"></span>

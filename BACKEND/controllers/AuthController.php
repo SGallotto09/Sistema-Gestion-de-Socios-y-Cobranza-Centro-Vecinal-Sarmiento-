@@ -49,7 +49,7 @@ function userLoged($_cadenaConexion, $_usuario, $_contrasenia) {
     $login = new LoginModel();
     $logueado = $login->validarUsuario($_cadenaConexion, $usuario, $contrasenia);
 
-    if (!$logueado) throw new Exception('No se pudo iniciar sesion. Credenciales incorrectas.');
+    if (!$logueado) throw new Exception('No se pudo iniciar sesión. Credenciales incorrectas.');
 
     session_start();
     session_regenerate_id(true);

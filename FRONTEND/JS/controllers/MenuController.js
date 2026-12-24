@@ -68,7 +68,7 @@ function iniciarMenu() {
     async function cerrarSesion() {
         try {
             const response = await fetch(
-                'http://localhost/Proyecto/BACKEND/controllers/LogoutController.php',
+                '/Proyecto/BACKEND/controllers/LogoutController.php',
                 {
                     method: 'POST'
                 }

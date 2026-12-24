@@ -31,7 +31,7 @@ try {
 } catch (PDOException $e) {
     http_response_code(500);
     echo json_encode([
-        'message' => 'Ocurrio un error en el servidor.'
+        'message' => 'Ocurrió un error en el servidor.'
     ]);
 } catch (Exception $e) {
     http_response_code(400);
@@ -43,7 +43,7 @@ try {
 function getUsuariosController($_cadenaConexion, $_rol) {
     if ($_rol === null) throw new Exception('Se requiere de un tipo de rol.');
     $usuariosPermitidos = ['Administrador', 'Cobrador'];
-    if (!in_array($_rol, $usuariosPermitidos, true)) throw new Exception('Valor de rol no valido.'); 
+    if (!in_array($_rol, $usuariosPermitidos, true)) throw new Exception('El rol no es válido.');
 
     $userModel = new UserModel();
     $usuarios = null;
@@ -55,7 +55,7 @@ function getUsuariosController($_cadenaConexion, $_rol) {
     }
 
     if ($usuarios === null) {
-        throw new Exception('No se encontro ningun ' . $_rol);
+        throw new Exception('No se encontró ningún usuario con el rol ' . $_rol . '.');
     }
 
     return $usuarios;
@@ -64,8 +64,8 @@ function getUsuariosController($_cadenaConexion, $_rol) {
 function getUsuarioController($_cadenaConexion, $_rol, $_idUsuario) {
     if ($_rol === null) throw new Exception('Se requiere de un tipo de rol.');
     $usuariosPermitidos = ['Administrador', 'Cobrador'];
-    if (!in_array($_rol, $usuariosPermitidos, true)) throw new Exception('Valor de rol no valido.'); 
-    if ($_idUsuario === null) throw new Exception('Se requiere de un usuario');
+    if (!in_array($_rol, $usuariosPermitidos, true)) throw new Exception('El rol no es válido.');
+    if ($_idUsuario === null) throw new Exception('Se requiere un usuario.');
     if (!filter_var($_idUsuario, FILTER_VALIDATE_INT) || $_idUsuario <= 0) throw new Exception('El ID del usuario no es válido.');
 
     $userModel = new UserModel();
@@ -78,7 +78,7 @@ function getUsuarioController($_cadenaConexion, $_rol, $_idUsuario) {
     }
 
     if ($usuario === null) {
-        throw new Exception('No se encontro ningun ' . $_rol);
+        throw new Exception('No se encontró ningún usuario con el rol ' . $_rol . '.');
     }
 
     return $usuario;

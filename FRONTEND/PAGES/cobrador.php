@@ -33,6 +33,15 @@ require_once '../../BACKEND/tasks/validarSesionCobrador.php';
             </div>
         </header>
 
+        <section class="panel-seguimiento-cobrador" aria-live="polite">
+            <div>
+                <strong>Seguimiento de recorrida</strong>
+                <p id="estadoSeguimiento">Seguimiento detenido</p>
+                <small>Al iniciar, administración verá tu ubicación y recorrido hasta que lo detengas.</small>
+            </div>
+            <button id="btnSeguimiento" type="button">Iniciar seguimiento</button>
+        </section>
+
         <section class="buscador">
             <div class="contenedor-input">
                 <i data-lucide="search"></i>
@@ -113,7 +122,7 @@ require_once '../../BACKEND/tasks/validarSesionCobrador.php';
                     </div>
                     <div class="titulo_registro_visitas">
                         <h4>Confirmar visita</h4>
-                        <p class="p_texto">Se registrara una nueva visita al siguiente socio.</p>
+                        <p class="p_texto">Se registrará una nueva visita al siguiente socio.</p>
                     </div>
                 </div>
 

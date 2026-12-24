@@ -1,6 +1,7 @@
 import { SocioApi } from "../api/SociosApi.js";
 import { VisitaApi } from "../api/VisitaApi.js";
 import { PagosApi } from "../api/PagosApi.js";
+import { SeguimientoCobradorApi } from "../api/SeguimientoCobradorApi.js";
 import {mostrarModalExito, mostrarModalError} from "./ModalExitoYErrorController.js";
 
 document.addEventListener('DOMContentLoaded', iniciarCobrador);
@@ -11,6 +12,7 @@ function iniciarCobrador() {
     const socioApi = new SocioApi();
     const visitaApi = new VisitaApi();
     const pagosApi = new PagosApi();
+    const seguimientoApi = new SeguimientoCobradorApi();
     let socios = [];
 
     //                        PANTALLA MAIN
@@ -20,6 +22,13 @@ function iniciarCobrador() {
     const listaSocios = document.getElementById('listaSocios');
     const txtCantidadSocios = document.getElementById('txtCantidadSocios');
     const btnAccionSocio = document.getElementById('btnAccionSocio');
+    const btnSeguimiento = document.getElementById('btnSeguimiento');
+    const estadoSeguimiento = document.getElementById('estadoSeguimiento');
+    let seguimientoActivo = false;
+    let watchUbicacion = null;
+    let intervaloUbicacion = null;
+    let ultimaPosicion = null;
+    let enviandoUbicacion = false;
 
     //                        MODALES
 
@@ -46,6 +55,131 @@ function iniciarCobrador() {
     const botonesCancelar = document.querySelectorAll('.modal_boton_cancelar');
     const botonesCerrarModal = document.querySelectorAll('.modal_close');
 
+    btnSeguimiento.addEventListener('click', async () => {
+        if (seguimientoActivo) {
+            await detenerSeguimiento();
+            return;
+        }
+
+        if (!window.isSecureContext || !navigator.geolocation) {
+            mostrarModalError('Ubicación no disponible', 'Para iniciar el seguimiento, abre el sistema desde localhost o una conexión HTTPS y habilita la ubicación.');
+            return;
+        }
+
+        btnSeguimiento.disabled = true;
+        estadoSeguimiento.textContent = 'Obteniendo ubicación…';
+
+        try {
+            const posicion = await obtenerUbicacionActual();
+            await seguimientoApi.enviar('iniciar', posicion);
+            ultimaPosicion = posicion;
+            seguimientoActivo = true;
+            actualizarEstadoSeguimiento();
+
+            watchUbicacion = navigator.geolocation.watchPosition(
+                posicion => {
+                    ultimaPosicion = posicion;
+                    actualizarUbicacion();
+                },
+                error => {
+                    estadoSeguimiento.textContent = 'No se pudo actualizar la ubicación';
+                    console.error('Error de ubicación:', error.message);
+                },
+                { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+            );
+
+            intervaloUbicacion = setInterval(actualizarUbicacion, 20000);
+        } catch (error) {
+            estadoSeguimiento.textContent = 'Seguimiento detenido';
+            const mensaje = error.code === 1
+                ? 'El navegador no autorizó el acceso a la ubicación.'
+                : error.code === 3
+                    ? 'Se agotó el tiempo para obtener la ubicación. Inténtalo de nuevo.'
+                    : 'No se pudo obtener la ubicación del dispositivo.';
+            mostrarModalError('No se pudo iniciar el seguimiento', mensaje);
+        } finally {
+            btnSeguimiento.disabled = false;
+        }
+    });
+
+    window.addEventListener('pagehide', () => {
+        if (!seguimientoActivo) return;
+
+        limpiarSeguimientoLocal();
+        const datos = new Blob([JSON.stringify({ accion: 'detener' })], { type: 'application/json' });
+        navigator.sendBeacon('/Proyecto/BACKEND/controllers/SeguimientoCobradorController.php', datos);
+    });
+
+    window.addEventListener('pageshow', () => {
+        if (!seguimientoActivo) {
+            estadoSeguimiento.textContent = 'Seguimiento detenido';
+            actualizarBotonSeguimiento();
+        }
+    });
+
+    async function obtenerUbicacionActual() {
+        return new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+                enableHighAccuracy: true,
+                maximumAge: 0,
+                timeout: 20000
+            });
+        });
+    }
+
+    async function actualizarUbicacion() {
+        if (!seguimientoActivo || !ultimaPosicion || enviandoUbicacion) return;
+
+        enviandoUbicacion = true;
+        try {
+            await seguimientoApi.enviar('actualizar', ultimaPosicion);
+            estadoSeguimiento.textContent = 'Seguimiento activo · ubicación actualizada';
+        } catch (error) {
+            estadoSeguimiento.textContent = 'Sin conexión · se reintentará';
+            console.error('No se pudo enviar la ubicación:', error);
+        } finally {
+            enviandoUbicacion = false;
+        }
+    }
+
+    async function detenerSeguimiento() {
+        limpiarSeguimientoLocal();
+        btnSeguimiento.disabled = true;
+        estadoSeguimiento.textContent = 'Deteniendo seguimiento…';
+
+        try {
+            await seguimientoApi.enviar('detener');
+            estadoSeguimiento.textContent = 'Seguimiento detenido';
+        } catch (error) {
+            const datos = new Blob([JSON.stringify({ accion: 'detener' })], { type: 'application/json' });
+            navigator.sendBeacon('/Proyecto/BACKEND/controllers/SeguimientoCobradorController.php', datos);
+            estadoSeguimiento.textContent = 'Se solicitó detener el seguimiento';
+            mostrarModalError('No se pudo confirmar la detención', error.message);
+        } finally {
+            actualizarBotonSeguimiento();
+            btnSeguimiento.disabled = false;
+        }
+    }
+
+    function limpiarSeguimientoLocal() {
+        seguimientoActivo = false;
+        if (watchUbicacion !== null) navigator.geolocation.clearWatch(watchUbicacion);
+        if (intervaloUbicacion !== null) clearInterval(intervaloUbicacion);
+        watchUbicacion = null;
+        intervaloUbicacion = null;
+        ultimaPosicion = null;
+    }
+
+    function actualizarEstadoSeguimiento() {
+        estadoSeguimiento.textContent = 'Seguimiento activo · compartiendo ubicación';
+        actualizarBotonSeguimiento();
+    }
+
+    function actualizarBotonSeguimiento() {
+        btnSeguimiento.textContent = seguimientoActivo ? 'Detener seguimiento' : 'Iniciar seguimiento';
+        btnSeguimiento.classList.toggle('seguimiento-activo', seguimientoActivo);
+    }
+
     buscador.addEventListener('input', () => {
         const texto = buscador.value.trim();
 
@@ -57,13 +191,13 @@ function iniciarCobrador() {
 
         const idSocio = parseInt(fila.dataset.id);
         idCuota = parseInt(fila.dataset.idCuota);
-        txtNumeroCuotaSocio.textContent = `Numero cuota: ${idCuota}`;
+        txtNumeroCuotaSocio.textContent = `Número de cuota: ${idCuota}`;
 
         for (let i = 0; i < socios.length; i++) {
             if (idSocio === socios[i].id) {
                 for (let j = 0; j < txtInfoSocio.length; j++) {
                     tituloNombreSocio[j].textContent = `${socios[i].id} - ${socios[i].apellido} ${socios[i].nombre}`
-                    txtInfoSocio[j].textContent = `Direccion: ${socios[i].calle} ${socios[i].altura}`;
+                    txtInfoSocio[j].textContent = `Dirección: ${socios[i].calle} ${socios[i].altura}`;
                 }
 
                 for (let x = 0; x < txtDniTelefonoSocio.length; x++) {
@@ -108,7 +242,7 @@ function iniciarCobrador() {
         const radioPagado = document.querySelector('input[name="estadoPago"]:checked');
 
         if (!radioPagado) {
-            alert('Se requiere marcar una opcion de estado');
+            alert('Se requiere marcar una opción de estado.');
             return;
         }
 
@@ -252,7 +386,7 @@ function iniciarCobrador() {
 
         socios = Array.isArray(socios) ? socios : [];
 
-        const sociosImpresion = socios.filter(socio => Number(socio.estadoCuota === 0)).sort((a, b) => {
+        const sociosImpresion = socios.filter(socio => Number(socio.estadoCuota) === 0).sort((a, b) => {
             const comparacionBarrio = a.barrio.toLowerCase().localeCompare(b.barrio.toLowerCase());
 
             if (comparacionBarrio !== 0) {
@@ -268,7 +402,7 @@ function iniciarCobrador() {
             return Number(a.altura) - Number(b.altura);
         });
 
-        txtCantidadSocios.textContent = sociosImpresion.length + ' socios:';
+        txtCantidadSocios.textContent = `${sociosImpresion.length} socios con cuota pendiente de pago`;
         compaginarSocios(sociosImpresion);
     }
 

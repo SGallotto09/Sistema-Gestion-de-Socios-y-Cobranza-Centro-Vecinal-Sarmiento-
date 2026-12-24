@@ -3,17 +3,17 @@ async function verificarPestania() {
 
     // No existe token en esta pestaña
     if (!tokenPestania) {
-        await fetch('http://localhost/Proyecto/BACKEND/controllers/LogoutController.php', {
+        await fetch('/Proyecto/BACKEND/controllers/LogoutController.php', {
                 method: 'POST'
             }
         );
 
-        window.location.href = 'login.php';
+        window.location.href = 'login.html';
         return;
     }
 
     // Enviamos el token al backend para comprobar que corresponde a la sesión actual
-    const response = await fetch('http://localhost/Proyecto/BACKEND/tasks/verificarPestania.php', {
+    const response = await fetch('/Proyecto/BACKEND/tasks/verificarPestania.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -29,7 +29,7 @@ async function verificarPestania() {
     if (!data.valida) {
         sessionStorage.removeItem('tokenPestania');
 
-        window.location.href = 'login.php';
+        window.location.href = 'login.html';
     }
 }
 

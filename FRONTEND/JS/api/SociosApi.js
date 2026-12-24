@@ -77,7 +77,7 @@ export class SocioApi {
     }
 
     async darDeAltaSocio(_nombre, _apellido, _dni, _telefono, _barrio, _calle, _altura) {
-        const response = await fetch('http://localhost/Proyecto/BACKEND/controllers/SocioController.php', {
+        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -103,7 +103,7 @@ export class SocioApi {
     }
 
     async editarSocio(_id, _nombre, _apellido, _dni, _telefono, _barrio, _calle, _altura) {
-        const response = await fetch('http://localhost/Proyecto/BACKEND/controllers/SocioController.php', {
+        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -130,7 +130,7 @@ export class SocioApi {
     }
 
     async eliminarSocio(idEliminar) {
-        const response = await fetch('http://localhost/Proyecto/BACKEND/controllers/SocioController.php', {
+        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
             method: 'DELETE',
             headers: {
                 'Content-Type': 'application/json'

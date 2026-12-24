@@ -48,7 +48,7 @@ try {
 } catch (PDOException $e) {
     http_response_code(500);
     echo json_encode([
-        'message' => 'Ocurrio un error en el servidor.'
+        'message' => 'Ocurrió un error en el servidor.'
     ]);
 } catch (Exception $e) {
     http_response_code(400);
@@ -68,13 +68,13 @@ function getCantidadPagos($_pagoModel, $_cadenaConexion) {
 
 function createOrUpdatePagoCuota($_pagoModel, $_cadenaConexion, $_idCuota, $_idUsuario) {
     if ($_idUsuario === null) throw new Exception('El usuario no se encuentra autenticado.');
-    if ($_idCuota === null) throw new Exception('Se requiere un numero de cuota.');
-    if (!filter_var($_idCuota, FILTER_VALIDATE_INT) || $_idCuota <= 0) throw new Exception('Numero de cuota invalido.');
+    if ($_idCuota === null) throw new Exception('Se requiere un número de cuota.');
+    if (!filter_var($_idCuota, FILTER_VALIDATE_INT) || $_idCuota <= 0) throw new Exception('El número de cuota no es válido.');
 
     $cuota = new CuotaModel();
     $existeCuota = $cuota->getCuotaById($_cadenaConexion, $_idCuota);
 
-    if (!$existeCuota) throw new Exception('Este socio no contiene cuota.');
+    if (!$existeCuota) throw new Exception('Este socio no tiene una cuota registrada.');
 
     $cuotaPagada = $_pagoModel->getPagoPorCuota($_cadenaConexion, $_idCuota);
 
@@ -94,7 +94,7 @@ function createOrUpdatePagoCuota($_pagoModel, $_cadenaConexion, $_idCuota, $_idU
 
         http_response_code(200);
         echo json_encode([
-            'message' => 'Pago actualizado con exito!'
+            'message' => '¡Pago actualizado con éxito!'
         ]);
     }
     else {
@@ -104,7 +104,7 @@ function createOrUpdatePagoCuota($_pagoModel, $_cadenaConexion, $_idCuota, $_idU
 
         http_response_code(201);
         echo json_encode([
-            'message' => 'Pago creado con exito!'
+            'message' => '¡Pago creado con éxito!'
         ]);
     }
 }

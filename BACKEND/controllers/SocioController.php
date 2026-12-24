@@ -138,7 +138,7 @@ function deleteSocioController($_socio, $_cadenaConexion, $_input, $_idAdministr
 
     $socioEliminado = $_socio->deleteSocio($_cadenaConexion, $idEliminar, $_idAdministrador);
 
-    if (!$socioEliminado) throw new Exception('No se elimino ningun socio.');
+    if (!$socioEliminado) throw new Exception('No se eliminó ningún socio.');
 
     http_response_code(200);
     echo json_encode([

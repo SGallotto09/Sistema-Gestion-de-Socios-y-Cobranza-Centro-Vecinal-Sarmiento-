@@ -4,6 +4,7 @@ import { PagosApi } from "../api/PagosApi.js";
 import { LinkAccesoApi } from "../api/LinkAccesoApi.js";
 import { UserApi } from "../api/UsuariosApi.js";
 import { VisitaApi } from "../api/VisitaApi.js";
+import { SeguimientoCobradorApi } from "../api/SeguimientoCobradorApi.js";
 import {mostrarModalExito, mostrarModalError} from "./ModalExitoYErrorController.js";
 
 document.addEventListener('DOMContentLoaded', iniciarCobranza);
@@ -20,6 +21,7 @@ function iniciarCobranza() {
     const linkAccesoApi = new LinkAccesoApi();
     const userApi = new UserApi();
     const visitaApi = new VisitaApi()
+    const seguimientoApi = new SeguimientoCobradorApi();
 
     //                      PANTALLA MAIN
 
@@ -99,8 +101,15 @@ function iniciarCobranza() {
     const txtDuracion = document.getElementById('txtDuracion');
     const btnCopiarLink = document.getElementById('btnCopiarLink');
 
-    // MODAL PANTALLA DE IMPRESION
+    // MODAL PANTALLA DE IMPRESIÓN
     const btnAbrirPnatallaPLantillaImpresion = document.getElementById('btnGenerarPlantillaImpresion');
+    const btnAbrirSeguimiento = document.getElementById('btnAbrirSeguimiento');
+    const modalSeguimiento = document.getElementById('modalSeguimiento');
+    const estadoMapaSeguimiento = document.getElementById('estadoMapaSeguimiento');
+    const listaSeguimientos = document.getElementById('listaSeguimientos');
+    let mapaSeguimiento = null;
+    let intervaloSeguimiento = null;
+    let seguimientoInicialAjustado = false;
 
     // COMPORTAMIENTOS
 
@@ -140,6 +149,116 @@ function iniciarCobranza() {
         window.location.href = 'plantillaImprecion.php';
     });
 
+    btnAbrirSeguimiento.addEventListener('click', async () => {
+        openModal(modalSeguimiento);
+        seguimientoInicialAjustado = false;
+        iniciarMapaSeguimiento();
+        await actualizarSeguimientos();
+        intervaloSeguimiento = setInterval(actualizarSeguimientos, 15000);
+    });
+
+    document.querySelectorAll('.boton_cerrar_seguimiento').forEach(boton => {
+        boton.addEventListener('click', cerrarSeguimiento);
+    });
+
+    modalSeguimiento.addEventListener('click', evento => {
+        if (evento.target === modalSeguimiento) cerrarSeguimiento();
+    });
+
+    function cerrarSeguimiento() {
+        closeModal(modalSeguimiento);
+        if (intervaloSeguimiento !== null) clearInterval(intervaloSeguimiento);
+        intervaloSeguimiento = null;
+    }
+
+    function iniciarMapaSeguimiento() {
+        if (!mapaSeguimiento) {
+            mapaSeguimiento = L.map('mapaSeguimiento').setView([-34.61, -58.38], 12);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(mapaSeguimiento);
+        }
+
+        setTimeout(() => mapaSeguimiento.invalidateSize(), 100);
+    }
+
+    async function actualizarSeguimientos() {
+        try {
+            const seguimientos = await seguimientoApi.getActivos();
+            estadoMapaSeguimiento.textContent = seguimientos.length === 1
+                ? '1 cobrador con seguimiento activo'
+                : `${seguimientos.length} cobradores con seguimiento activo`;
+
+            listaSeguimientos.innerHTML = '';
+            mapaSeguimiento.eachLayer(capa => {
+                if (capa instanceof L.Marker || capa instanceof L.Polyline) mapaSeguimiento.removeLayer(capa);
+            });
+
+            if (seguimientos.length === 0) {
+                seguimientoInicialAjustado = false;
+                const vacio = document.createElement('p');
+                vacio.className = 'seguimiento-vacio';
+                vacio.textContent = 'No hay recorridas activas en este momento.';
+                listaSeguimientos.appendChild(vacio);
+                return;
+            }
+
+            const ubicaciones = [];
+            seguimientos.forEach(seguimiento => {
+                const puntoActual = [Number(seguimiento.latitud), Number(seguimiento.longitud)];
+                ubicaciones.push(puntoActual);
+
+                const marcador = L.marker(puntoActual).addTo(mapaSeguimiento);
+                const popup = document.createElement('div');
+                const nombre = document.createElement('strong');
+                nombre.textContent = `${seguimiento.nombre} ${seguimiento.apellido}`;
+                const actualizado = document.createElement('div');
+                actualizado.textContent = `Actualizado: ${formatearFechaHora(seguimiento.actualizado_en)}`;
+                popup.append(nombre, actualizado);
+                marcador.bindPopup(popup);
+
+                const puntosRecorrido = (seguimiento.puntos || []).map(punto => [Number(punto.latitud), Number(punto.longitud)]);
+                if (puntosRecorrido.length > 1) {
+                    if (puntosRecorrido[puntosRecorrido.length - 1][0] !== puntoActual[0] ||
+                        puntosRecorrido[puntosRecorrido.length - 1][1] !== puntoActual[1]) {
+                        puntosRecorrido.push(puntoActual);
+                    }
+                    L.polyline(puntosRecorrido, { color: '#2563eb', weight: 4, opacity: 0.75 }).addTo(mapaSeguimiento);
+                }
+
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'item-seguimiento';
+                const nombreItem = document.createElement('strong');
+                nombreItem.textContent = `${seguimiento.nombre} ${seguimiento.apellido}`;
+                const horaItem = document.createElement('span');
+                horaItem.textContent = `Última ubicación: ${formatearFechaHora(seguimiento.actualizado_en)}`;
+                item.append(nombreItem, horaItem);
+                item.addEventListener('click', () => {
+                    mapaSeguimiento.setView(puntoActual, 16);
+                    marcador.openPopup();
+                });
+                listaSeguimientos.appendChild(item);
+            });
+
+            if (!seguimientoInicialAjustado) {
+                mapaSeguimiento.fitBounds(L.latLngBounds(ubicaciones).pad(0.2), { maxZoom: 15 });
+                seguimientoInicialAjustado = true;
+            }
+        } catch (error) {
+            estadoMapaSeguimiento.textContent = 'No se pudo actualizar el mapa';
+            console.error('Error al cargar los seguimientos:', error);
+        }
+    }
+
+    function formatearFechaHora(fecha) {
+        if (!fecha) return 'sin datos';
+        const valor = String(fecha).replace(' ', 'T');
+        const fechaLocal = new Date(valor);
+        return Number.isNaN(fechaLocal.getTime()) ? fecha : fechaLocal.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    }
+
     tbodySocios.addEventListener('click', async (e) => {
         const botonEditar = e.target.closest('.lapiz');
         const celdaHistorial = e.target.closest('.celda-historial-socio');
@@ -152,15 +271,15 @@ function iniciarCobranza() {
 
         if (botonEditar) {
             idCuota = parseInt(fila.dataset.idCuota);
-            txtNumeroCuotaSocio.textContent = `Numero cuota: ${idCuota}`;
+            txtNumeroCuotaSocio.textContent = `Número de cuota: ${idCuota}`;
 
             for (let j = 0; j < txtInfoSocio.length; j++) {
                 tituloNombreSocio[j].textContent = `${socio.id} - ${socio.apellido} ${socio.nombre}`;
-                txtInfoSocio[j].textContent = `Direccion: ${socio.calle} ${socio.altura}`;
+                txtInfoSocio[j].textContent = `Dirección: ${socio.calle} ${socio.altura}`;
             }
 
             for (let x = 0; x < txtDniTelefonoSocio.length; x++) {
-                txtDniTelefonoSocio[x].textContent = `DNI: ${formatearDNI(socio.dni)} | Telefono: ${socio.telefono}`;
+                txtDniTelefonoSocio[x].textContent = `DNI: ${formatearDNI(socio.dni)} | Teléfono: ${socio.telefono}`;
             }
 
             estadoOriginalPago = Number(socio.estadoCuota) === 1 ? 'pagado' : 'noPagado';
@@ -208,7 +327,7 @@ function iniciarCobranza() {
         const radioPagado = document.querySelector('input[name="estadoPago"]:checked');
 
         if (!radioPagado) {
-            alert('Se requiere marcar una opcion de estado');
+            alert('Se requiere marcar una opción de estado.');
             return;
         }
 
@@ -263,7 +382,7 @@ function iniciarCobranza() {
         }
 
         if (!duracionToken || duracionToken <= 0) {
-            alert('El link de acceso requiere de un tiempo de duracion.');
+            alert('El enlace de acceso requiere una duración.');
             return;
         }
 

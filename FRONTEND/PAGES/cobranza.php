@@ -17,6 +17,8 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
     <link rel="stylesheet" href="../CSS/menu.css">
     <link rel="stylesheet" href="../CSS/cobranza.css">
     <link rel="stylesheet" href="../CSS/modalExitoYError.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script type="module" src="../JS/controllers/MenuController.js"></script>
     <script type="module" src="../JS/controllers/CobranzaController.js"></script>
@@ -110,7 +112,11 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                     </button>
                     <button class="btnHeader" id="btnGenerarPlantillaImpresion">
                         <i data-lucide="printer"></i>
-                        <span><b>Generar plantilla de impresion</b></span>
+                        <span><b>Lista de cobranza</b></span>
+                    </button>
+                    <button class="btnHeader" id="btnAbrirSeguimiento">
+                        <i data-lucide="map-pin"></i>
+                        <span><b>Seguimiento</b></span>
                     </button>
                 </div>
             </div>
@@ -141,7 +147,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                             <th>Apellido</th>
                             <th>Nombre</th>
                             <th>DNI</th>
-                            <th>Telefono</th>
+                            <th>Teléfono</th>
                             <th>Estado de pago</th>
                             <th>Visita</th>
                             <th>Acciones</th>
@@ -226,6 +232,26 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                 </div>
             </section>
 
+            <section class="modal modal_seguimiento" id="modalSeguimiento">
+                <div class="modal_content_seguimiento">
+                    <div class="modal_header_seguimiento">
+                        <div>
+                            <h2 class="modal_title_header">Seguimiento de cobradores</h2>
+                            <p id="estadoMapaSeguimiento">Consultando recorridas activas…</p>
+                        </div>
+                        <button type="button" class="modal_close boton_cerrar_seguimiento" aria-label="Cerrar">×</button>
+                    </div>
+                    <div class="contenido_seguimiento">
+                        <aside id="listaSeguimientos" class="lista-seguimientos"></aside>
+                        <div id="mapaSeguimiento" class="mapa-seguimiento" aria-label="Mapa con ubicación y recorrido de cobradores"></div>
+                    </div>
+                    <div class="footer_seguimiento">
+                        <span>La ubicación se actualiza mientras el cobrador mantenga activo el seguimiento.</span>
+                        <button type="button" class="modal_boton_cancelar boton_cerrar_seguimiento">Cerrar</button>
+                    </div>
+                </div>
+            </section>
+
             <section class="modal modal_acciones_socio" id="modalAccionesSocio">
                 <div class="modal_content_acciones">
                     <div class="content_titulo_acciones">
@@ -298,7 +324,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         </div>
                         <div class="titulo_registro_visitas">
                             <h4>Confirmar visita</h4>
-                            <p class="p_texto">Se registrara una nueva visita al siguiente socio.</p>
+                            <p class="p_texto">Se registrará una nueva visita al siguiente socio.</p>
                         </div>
                     </div>
 
@@ -361,7 +387,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
             <section class="modal modal_generar_link_socio" id="modalLinkAcceso">
                 <div class="modal_content_generar_link_socio">
                     <div class="modal_header_generar_link_socio">
-                        <h2 class="modal_title_header">Generar link de acceso</h1>
+                        <h2 class="modal_title_header">Generar enlace de acceso</h2>
                         <h2 class="modal_close">X</h2>
                     </div>
 
@@ -383,7 +409,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         </div>
 
                         <div class="modal_tempo_generar_link_socio">
-                            <h4 class="modal_title">El link caducara en:</h4>
+                            <h4 class="modal_title">El enlace caducará en:</h4>
                             <div class="modal_input_tempo_general_link_socio">
                                 <select id="txtTempo">
                                     <option value="8">8 horas</option>
@@ -448,12 +474,12 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                         <div class="modal_icono_check_header">
                             <i data-lucide="circle-check-big" id="iconoCheck"></i>
                         </div>
-                        <h2 class="modal_title_header">¡Link generado correctamente!</h1>
+                        <h2 class="modal_title_header">¡Enlace generado correctamente!</h2>
                         <h2 class="modal_close">X</h2>
                     </div>
 
                     <div class="modal_data_link_generado">
-                        <p>El link de acceso fue generado con exito y está listo para compartir con el cobrador.</p>
+                        <p>El enlace de acceso se generó con éxito y está listo para compartir con el cobrador.</p>
                     </div>
 
                     <div class="modal_body_link_generado">
@@ -476,7 +502,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                                 </div>
                                 
                                 <div class="content_link_generado">
-                                    <h4 class="modal_title">Link de acceso (unico):</h4>
+                                    <h4 class="modal_title">Enlace de acceso (único):</h4>
                                     <div class="modal_input_link_generado">
                                         <input type="text" id="txtToken" value="" readonly>
 
@@ -492,7 +518,7 @@ require_once '../../BACKEND/tasks/validarSesionIniciada.php'
                                     <i data-lucide="clock" class="icono_valido"></i>
                                 </div>
                                 <div class="info_valido_hasta">
-                                    <h4 class="modal_title">Valido hasta:</h4>
+                                    <h4 class="modal_title">Válido hasta:</h4>
                                     <p class="p_texto" id="txtFechaVencimiento"></p>
                                 </div>
                             </div>

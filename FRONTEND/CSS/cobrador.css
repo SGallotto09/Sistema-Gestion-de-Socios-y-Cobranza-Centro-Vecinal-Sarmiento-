@@ -191,6 +191,56 @@ body {
     color: var(--texto-secundario);
 }
 
+.panel-seguimiento-cobrador {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: var(--bg-card);
+}
+
+.panel-seguimiento-cobrador strong {
+    font-size: 15px;
+}
+
+.panel-seguimiento-cobrador p {
+    margin: 5px 0 0;
+    color: var(--texto-secundario);
+    font-size: 13px;
+}
+
+.panel-seguimiento-cobrador small {
+    display: block;
+    margin-top: 5px;
+    color: var(--texto-secundario);
+    font-size: 12px;
+}
+
+#btnSeguimiento {
+    flex-shrink: 0;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--boton);
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#btnSeguimiento.seguimiento-activo {
+    background-color: #b42318;
+}
+
+#btnSeguimiento:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
 
 /* =====================================================
    LISTA DE SOCIOS
@@ -427,5 +477,12 @@ body {
     .dni {
 
         font-size: 13px;
+    }
+}
+
+@media (max-width: 420px) {
+    .panel-seguimiento-cobrador {
+        align-items: stretch;
+        flex-direction: column;
     }
 }
