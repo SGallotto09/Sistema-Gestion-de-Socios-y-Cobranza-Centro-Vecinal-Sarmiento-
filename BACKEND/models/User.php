@@ -1,8 +1,11 @@
 <?php
 
 class UserModel {
+    // LA CONTRASEÑA NO SE PIDE NUNCA: ESTOS DATOS VIAJAN AL NAVEGADOR
+    private const DATOS = 'id, usuario, nombre, apellido, dni, rol';
+
     function getCobradores($conexion) {
-        $query = "SELECT * FROM usuario WHERE rol = :rol";
+        $query = "SELECT " . self::DATOS . " FROM usuario WHERE rol = :rol";
 
         $stmt = $conexion->prepare($query);
 
@@ -20,7 +23,7 @@ class UserModel {
     }
 
     function getCobradorById($conexion, $idCobrador) {
-        $query = "SELECT * FROM usuario WHERE id = :id AND rol = :rol";
+        $query = "SELECT " . self::DATOS . " FROM usuario WHERE id = :id AND rol = :rol";
 
         $stmt = $conexion->prepare($query);
 
@@ -39,7 +42,7 @@ class UserModel {
     }
 
     function getAdministradores($conexion) {
-        $query = "SELECT * FROM usuario WHERE rol = :rol";
+        $query = "SELECT " . self::DATOS . " FROM usuario WHERE rol = :rol";
 
         $stmt = $conexion->prepare($query);
 
@@ -57,7 +60,7 @@ class UserModel {
     }
 
     function getAdministradorById($conexion, $idAdministrador) {
-        $query = "SELECT * FROM usuario WHERE id = :id AND rol = :rol";
+        $query = "SELECT " . self::DATOS . " FROM usuario WHERE id = :id AND rol = :rol";
 
         $stmt = $conexion->prepare($query);
 

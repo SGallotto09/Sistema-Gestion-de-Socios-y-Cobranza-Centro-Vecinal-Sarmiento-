@@ -422,11 +422,16 @@
 
     .contenido_seguimiento {
         grid-template-columns: 1fr;
-        grid-template-rows: minmax(0, 1fr) 220px;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .mapa-seguimiento {
+        min-height: 0;
     }
 
     .lista-seguimientos {
         flex-direction: row;
+        overflow-x: auto;
         border-right: 0;
         border-bottom: 1px solid var(--border-color);
     }
@@ -627,6 +632,20 @@ td {
     display: inline-block;
     vertical-align: middle;
     cursor: pointer;
+
+    border: none;
+    border-radius: 10px;
+    background-color: transparent;
+}
+
+/* EL TEXTO DE LOS BOTONES SE MUESTRA SOLO EN CELULAR (VER responsive.css) */
+.iconoTabla span {
+    display: none;
+}
+
+/* EN LA COMPUTADORA EL HISTORIAL SE ABRE TOCANDO LA FILA */
+.historial {
+    display: none;
 }
 
 .iconoTabla:hover {
@@ -697,7 +716,6 @@ td {
 .modal_registro_visita,
 .modal_editar_socio,
 .modal_generar_link_socio,
-.modal_carga_link,
 .modal_link_generado {
     position: fixed;
     top: 0;
@@ -924,6 +942,11 @@ td {
 .content_registrar_pago:hover{
     cursor: pointer;
     transition: background-color 0.2s ease;
+}
+
+.content_registrar_pago:disabled {
+    background-color: #6B7280;
+    cursor: default;
 }
 
 .icono_accion {
@@ -1586,338 +1609,6 @@ td {
     font-size: 20px;
 }
 
-.modal_content_carga {
-    width: 50%;
-    max-width: 100vh;
-    height: 60%;
-    max-height: 100vh;
-    background-color: var(--bg-body);
-    border-radius: 10px;
-    padding: 20px 20px;
-
-    display: grid;
-    grid-template-areas:'icono'
-                        'texto'
-                        'contentBarra';
-    grid-template-rows: 40% 30% 25%;
-}
-
-.modal_header_carga {
-    grid-area: icono;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.icon_content_carga {
-    width: 20%;
-    height: 80%;
-    border-radius: 100%;
-    padding: 10px;
-    background-color: #E9F2E7;;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.icon_content_carga svg {
-    width: 90%;
-    height: 90%;
-    color: var(--boton);
-}
-
-.modal_body_carga {
-    grid-area: texto;
-
-    display: grid;
-    grid-template-areas:'titulo'
-                        'subtitulo';
-    grid-template-rows: 50% 50%;
-}
-
-.title_carga {
-    grid-area: titulo;
-}
-
-.subtitle_carga {
-    grid-area: subtitulo;
-}
-
-.title_carga,
-.subtitle_carga {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}
-
-.title_carga h2 {
-    font-size: 35px;
-}
-
-.subtitle_carga p {
-    color: var(--placeholder);
-}
-
-.modal_footer_carga {
-    grid-area: contentBarra;
-
-    display: grid;
-    grid-template-areas:'barra'
-                        'porcentaje_barra';
-    grid-template-rows: 50% 50%;
-}
-
-.content_barra_carga {
-    grid-area: barra;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.barra_carga {
-    width: 100%;
-    height: 35px;
-    background-color: #E8EEE9;
-    border-radius: 20px;
-    overflow: hidden;
-}
-
-.progreso_carga {
-    width: 0%;
-    height: 100%;
-
-    background-color: #2D8A38;
-    border-radius: 20px;
-
-    transition: width 0.1s linear;
-}
-
-.porcentaje_carga {
-    grid-area: porcentaje_barra;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.porcentaje_carga span {
-    font-size: 30px;
-    font-weight: 750;
-    color: var(--boton);
-}
-
-
-/* =========================================================
-   RESPONSIVE - COBRANZA
-   ========================================================= */
-
-
-/* =========================================================
-   TABLET
-   ========================================================= */
-
-@media (max-width: 1024px) {
-
-    .contenedor-cobranza {
-        padding: 20px;
-        grid-template-rows: auto auto 1fr auto;
-        min-height: 100vh;
-    }
-
-
-    /* ---------- HEADER ---------- */
-
-    .header {
-        gap: 20px;
-    }
-
-    .header h2 {
-        font-size: 24px;
-    }
-
-    .botonesHeader {
-        gap: 10px;
-    }
-
-    .btnHeader {
-        padding: 12px;
-        font-size: 14px;
-    }
-
-
-    /* ---------- FILTRO ---------- */
-
-    .filtro-socios {
-        gap: 20px;
-    }
-
-    .input-socio {
-        width: 55%;
-    }
-
-    .select-filtro {
-        width: 40%;
-    }
-
-    #selectFiltro {
-        font-size: 18px;
-    }
-
-
-    /* ---------- TABLA ---------- */
-
-    .tabla-socios {
-        overflow-x: auto;
-    }
-
-    .tabla-socios table {
-        min-width: 900px;
-    }
-
-
-    /* ---------- FOOTER ---------- */
-
-    .footer {
-        padding-right: 0;
-    }
-
-    .siguiente-pagina {
-        width: 40%;
-    }
-}
-
-/* PANTALLA COBRADOR RESPONSIVE */
-
-/* =========================================================
-   CELULAR
-   ========================================================= */
-
-@media (max-width: 768px) {
-
-    .contenedor-cobranza {
-        padding: 15px;
-        gap: 15px;
-        grid-template-rows: auto auto 1fr auto;
-    }
-
-
-    /* ---------- HEADER ---------- */
-
-    .header {
-        flex-direction: column;
-        align-items: stretch;
-        justify-content: center;
-        gap: 15px;
-        padding-bottom: 15px;
-    }
-
-    .header h2 {
-        font-size: 22px;
-        line-height: 1.3;
-        text-align: center;
-    }
-
-    .botonesHeader {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-    }
-
-    .btnHeader {
-        width: 100%;
-        padding: 12px 8px;
-        font-size: 13px;
-        gap: 6px;
-    }
-
-    .btnHeader svg {
-        width: 18px;
-        height: 18px;
-    }
-
-
-    /* ---------- FILTRO ---------- */
-
-    .filtro-socios {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-    }
-
-    .input-socio {
-        width: 100%;
-        height: 50px;
-    }
-
-    .input-socio input {
-        font-size: 17px;
-    }
-
-    .input-socio div {
-        width: 50px;
-        flex-shrink: 0;
-    }
-
-    .input-socio svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    .select-filtro {
-        width: 100%;
-        height: 50px;
-        justify-content: space-between;
-    }
-
-    .select-filtro h2 {
-        font-size: 18px;
-        margin: 0;
-    }
-
-    #selectFiltro {
-        width: 60%;
-        font-size: 17px;
-    }
-
-
-    /* ---------- TABLA ---------- */
-
-    .tabla-socios {
-        width: 100%;
-        overflow-x: auto;
-    }
-
-    .tabla-socios table {
-        min-width: 900px;
-    }
-
-
-    /* ---------- FOOTER ---------- */
-
-    .footer {
-        flex-direction: column;
-        gap: 10px;
-        padding: 0;
-    }
-
-    .texto-footer {
-        text-align: center;
-    }
-
-    .siguiente-pagina {
-        width: 100%;
-        align-items: center;
-    }
-
-    .btnPagina {
-        margin: 0 5px;
-    }
-}
-
 /* MODALES ACCIONES COBRADOR */
 
 @media (max-width: 768px) {
@@ -2005,15 +1696,11 @@ td {
         margin: 0;
 
         font-size: 12px;
-
-        white-space: nowrap;
+        line-height: 1.4;
     }
 
-    .dataSocioDniTelefono span {
-        white-space: nowrap;
-    }
-
-    .data_socio_accion .modal_title {
+    .data_socio_accion .modal_title,
+    .data_socio_accion_modal2 .modal_title {
         font-size: 17px;
     }
 
@@ -2134,6 +1821,7 @@ td {
     }
 
     .footer_registro_visita .modal_boton_cancelar,
+    .footer_registro_visita .modal_boton_accion,
     .footer_registro_visita #btnRegistrarVisita {
         width: 100%;
         font-size: 17px;

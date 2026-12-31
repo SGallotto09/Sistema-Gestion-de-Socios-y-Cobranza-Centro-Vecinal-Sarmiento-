@@ -36,12 +36,13 @@ class LinkAcceso {
     }
 
     function validarLinkAcceso($conexion, $token) {
-        $query = "SELECT destinado_a FROM link_acceso WHERE token = :token AND activo = 1 AND fecha_vencimiento > NOW()";
+        $query = "SELECT id, destinado_a FROM link_acceso WHERE token = :token AND activo = 1 AND fecha_vencimiento > :ahora";
 
         $stmt = $conexion->prepare($query);
 
         $stmt->execute([
-            'token' => $token
+            'token' => $token,
+            'ahora' => date('Y-m-d H:i:s')
         ]);
 
         $link = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -51,6 +52,22 @@ class LinkAcceso {
         }
 
         return $link;
+    }
+
+    // SE CONSULTA EN CADA PEDIDO DEL COBRADOR: CUANDO EL LINK VENCE O SE DESACTIVA, SU ACCESO SE CORTA EN EL MOMENTO
+    function estaVigente($conexion, $idLink) {
+        $query = "SELECT COUNT(*) FROM link_acceso AS l
+                    JOIN usuario AS u ON u.id = l.destinado_a AND u.activo = 1
+                    WHERE l.id = :id AND l.activo = 1 AND l.fecha_vencimiento > :ahora";
+
+        $stmt = $conexion->prepare($query);
+
+        $stmt->execute([
+            'id' => $idLink,
+            'ahora' => date('Y-m-d H:i:s')
+        ]);
+
+        return $stmt->fetchColumn() > 0;
     }
 }
 

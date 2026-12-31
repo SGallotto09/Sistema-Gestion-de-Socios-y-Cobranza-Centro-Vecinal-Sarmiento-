@@ -1,11 +1,11 @@
 <?php
 
-session_start();
+require_once '../utils/sesion.php';
+require_once '../models/SeguimientoCobrador.php';
+
+leerSesion();
 header('Content-Type: application/json');
 header('Cache-Control: no-store, private');
-
-require_once '../database/database.php';
-require_once '../models/SeguimientoCobrador.php';
 
 $conexion = Conexion::getInstance()->getConexion();
 $modelo = new SeguimientoCobradorModel();
@@ -14,11 +14,7 @@ $input = json_decode(file_get_contents('php://input'), true);
 
 try {
     if ($metodo === 'GET') {
-        if (!isset($_SESSION['id']) || ($_SESSION['rol'] ?? '') !== 'Administrador') {
-            http_response_code(403);
-            echo json_encode(['message' => 'Solo administración puede consultar el seguimiento.']);
-            exit;
-        }
+        exigirAdministrador();
 
         http_response_code(200);
         echo json_encode($modelo->getActivos($conexion));
@@ -31,17 +27,12 @@ try {
         exit;
     }
 
-    if (!isset($_SESSION['cobrador_autenticado']) || $_SESSION['cobrador_autenticado'] !== true || !isset($_SESSION['id_cobrador'])) {
-        http_response_code(401);
-        echo json_encode(['message' => 'Usuario no autenticado como cobrador.']);
-        exit;
-    }
+    $idCobrador = (int)exigirCobrador();
 
     if (!is_array($input) || !isset($input['accion'])) {
         throw new Exception('La acción de seguimiento no es válida.');
     }
 
-    $idCobrador = (int)$_SESSION['id_cobrador'];
     $accion = $input['accion'];
 
     if ($accion === 'detener') {

@@ -1,68 +1,44 @@
-import { SocioApi } from "../api/SociosApi.js";
+import { escaparHtml, estaPagado, formatearAltura, formatearDNI } from "../utils/sociosUtils.js";
 
-async function cargarSocios() {
-    const socioApi = new SocioApi();
+function cargarSocios() {
+    const socios = JSON.parse(document.getElementById('datosIniciales').textContent) ?? [];
+    const tbody = document.getElementById('tablaSocios');
 
-    try {
-        const socios = await socioApi.obtenerSociosCobranza();
+    const sociosImpresion = socios.filter(socio => !estaPagado(socio)).sort((a, b) => {
+        const comparacionBarrio = a.barrio.toLowerCase().localeCompare(b.barrio.toLowerCase());
 
-        const tbody = document.getElementById('tablaSocios');
+        if (comparacionBarrio !== 0) {
+            return comparacionBarrio;
+        }
 
-        tbody.innerHTML = "";
+        const comparacionCalle = a.calle.localeCompare(b.calle);
 
-        const sociosImpresion = socios.filter(socio => Number(socio.estadoCuota) === 0).sort((a, b) => {
-            const comparacionBarrio = a.barrio.toLowerCase().localeCompare(b.barrio.toLowerCase());
+        if (comparacionCalle !== 0) {
+            return comparacionCalle;
+        }
 
-            if (comparacionBarrio !== 0) {
-                return comparacionBarrio;
-            }
+        return Number(a.altura) - Number(b.altura);
+    });
 
-            const comparacionCalle = a.calle.localeCompare(b.calle);
-
-            if (comparacionCalle !== 0) {
-                return comparacionCalle;
-            }
-
-            return Number(a.altura) - Number(b.altura);
-        });
-
-        sociosImpresion.forEach(socio => {
-            const fila = document.createElement('tr');
-
-            fila.innerHTML = `
-                <td>${socio.id}</td>
-                <td>${socio.apellido}</td>
-                <td>${socio.nombre}</td>
-                <td>${formatearDNI(socio.dni)}</td>
-                <td>${socio.telefono}</td>
-                <td>${socio.barrio}</td>
-                <td>${socio.calle}</td>
-                <td>${socio.altura}</td>
-            `;
-
-            tbody.appendChild(fila);
-        });
-
-    } catch (error) {
-        console.error('Error:', error);
-    }
+    tbody.innerHTML = sociosImpresion.map(socio => `
+        <tr>
+            <td class="col-numero">${socio.id}</td>
+            <td class="col-apellido">${escaparHtml(socio.apellido)}</td>
+            <td class="col-nombre">${escaparHtml(socio.nombre)}</td>
+            <td class="col-dni">${formatearDNI(socio.dni)}</td>
+            <td class="col-telefono">${socio.telefono}</td>
+            <td class="col-barrio">${escaparHtml(socio.barrio)}</td>
+            <td class="col-calle">${escaparHtml(socio.calle)}</td>
+            <td class="col-altura">${formatearAltura(socio.altura)}</td>
+        </tr>
+    `).join('');
 }
-
-document.getElementById('btnVolver').addEventListener('click', function (e) {
-    e.preventDefault();
-
-    window.location.href = 'cobranza.php';
-});
 
 function mostrarFecha() {
     const fecha = new Date();
     const fechaFormateada = fecha.toLocaleDateString('es-AR');
 
     document.getElementById('fecha').textContent = `Fecha de impresión: ${fechaFormateada}`;
-}
-
-function formatearDNI(dni) {
-    return new Intl.NumberFormat('es-AR').format(dni);
 }
 
 document.getElementById('btnImprimir').addEventListener('click', () => {

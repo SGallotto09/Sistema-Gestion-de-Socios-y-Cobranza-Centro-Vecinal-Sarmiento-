@@ -1,151 +1,57 @@
+import { pedir } from "./pedir.js";
+
 export class SocioApi {
-    async obtenerSocios() {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php');
-
-        const socios = await response.json();
-
-        return socios;
+    obtenerSocios() {
+        return pedir('SocioController.php');
     }
 
-    async obtenerSociosDadosDeBaja() {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php?accion=bajas');
-
-        const socios = await response.json();
-        if (!response.ok) throw new Error(socios.message || 'No se pudieron cargar los socios dados de baja.');
-
-        return socios;
+    obtenerSociosDadosDeBaja() {
+        return pedir('SocioController.php?accion=bajas');
     }
 
-    async reactivarSocio(id) {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                id: id
-            }),
+    obtenerSociosCobranza() {
+        return pedir('SocioController.php?accion=cobranza');
+    }
+
+    // QUEDA EN ESPERA HASTA QUE HAY UN CAMBIO: DEVUELVE EL LISTADO AL DÍA, O SOLO LA MARCA SI NO HUBO NOVEDADES
+    esperarCambiosCobranza(marca) {
+        return pedir(`CobranzaEnVivoController.php?marca=${encodeURIComponent(marca)}`);
+    }
+
+    darDeAltaSocio(_nombre, _apellido, _dni, _telefono, _barrio, _calle, _altura) {
+        return pedir('SocioController.php', 'POST', {
+            nombre: _nombre,
+            apellido: _apellido,
+            dni: _dni,
+            telefono: _telefono,
+            barrio: _barrio,
+            calle: _calle,
+            altura: _altura
         });
-        const resultado = await response.json();
-
-        if (!response.ok) throw new Error(resultado.message || 'No se pudo reactivar el socio.');
-
-        return resultado;
     }
 
-    async obtenerSociosCobranza() {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php?accion=cobranza');
-
-        const socios = await response.json();
-
-        if (!response.ok) {
-            alert(socios.message);
-            return;
-        }
-
-        return socios;
+    editarSocio(_id, _nombre, _apellido, _dni, _telefono, _barrio, _calle, _altura) {
+        return pedir('SocioController.php', 'PUT', {
+            id: _id,
+            nombre: _nombre,
+            apellido: _apellido,
+            dni: _dni,
+            telefono: _telefono,
+            barrio: _barrio,
+            calle: _calle,
+            altura: _altura
+        });
     }
 
-    async obtenerCantidadSocios() {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php?accion=cantidadSocios');
-
-        const cantidadSocios = await response.json()
-        
-        return cantidadSocios;
+    eliminarSocio(idEliminar) {
+        return pedir('SocioController.php', 'DELETE', {
+            id: idEliminar
+        });
     }
 
-    async obtenerSociosPorNombre(_busqueda) {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php&buscar=' + _busqueda)
-
-        const socios = await response.json();
-
-        return socios;
-    }
-
-    async obtenerSociosPorFiltro(_filtro) {
-        let filtro = _filtro.toLowerCase();
-
-        if (filtro === 'numero socio') {
-            filtro = 'id';
-        }
-
-        const response = await fetch(`/Proyecto/BACKEND/controllers/SocioController.php?parametro=${filtro}`)
-        
-        const socios = await response.json();
-
-        return socios;
-    }
-
-    async darDeAltaSocio(_nombre, _apellido, _dni, _telefono, _barrio, _calle, _altura) {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                nombre: _nombre,
-                apellido: _apellido,
-                dni: _dni,
-                telefono: _telefono,
-                barrio: _barrio,
-                calle: _calle,
-                altura: _altura
-            }),
-        }) 
-
-        const nuevoSocio = await response.json();
-
-        if (!response.ok) {
-            throw new Error(nuevoSocio.message);
-        }
-
-        return nuevoSocio;
-    }
-
-    async editarSocio(_id, _nombre, _apellido, _dni, _telefono, _barrio, _calle, _altura) {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify ({
-                id: _id,
-                nombre: _nombre,
-                apellido: _apellido,
-                dni: _dni,
-                telefono: _telefono,
-                barrio: _barrio,
-                calle: _calle,
-                altura: _altura,
-            }),
-        })
-
-        const socioEditado = await response.json();
-
-        if (!response.ok) {
-            throw new Error(socioEditado.message);
-        }
-
-        return socioEditado;
-    }
-
-    async eliminarSocio(idEliminar) {
-        const response = await fetch('/Proyecto/BACKEND/controllers/SocioController.php', {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                id: idEliminar,
-            }),
-        })
-
-        const socioEliminado = await response.json();
-
-        if (!response.ok) {
-            throw new Error(socioEliminado.message);
-        }
-
-        return socioEliminado;
+    reactivarSocio(id) {
+        return pedir('SocioController.php', 'PATCH', {
+            id: id
+        });
     }
 }

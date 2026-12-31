@@ -1,20 +1,6 @@
 <?php
 
 class VisitaModel {
-    function getCantidadVisitasSocio($conexion, $idCuota) {
-        $query = "SELECT COUNT(*) AS cantidad FROM visita WHERE id_cuota = :id_cuota";
-
-        $stmt = $conexion->prepare($query);
-
-        $stmt->execute([
-            'id_cuota' => $idCuota
-        ]);
-
-        $visitas = $stmt->fetchColumn();
-
-        return $visitas;
-    }
-
     function getTotalVisitasSocios($conexion) {
         $query = "SELECT COUNT(DISTINCT s.id) FROM visita AS v 
             JOIN cuota AS c ON v.id_cuota = c.id 

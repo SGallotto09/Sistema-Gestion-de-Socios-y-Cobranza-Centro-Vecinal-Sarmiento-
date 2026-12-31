@@ -2,7 +2,7 @@
 
 class LoginModel {
     function validarUsuario($conexion, $usuario, $contrasenia) {
-        $query = "SELECT id, usuario, nombre, apellido, rol, contrasenia FROM usuario WHERE usuario = :usuario";
+        $query = "SELECT id, usuario, nombre, apellido, rol, contrasenia FROM usuario WHERE usuario = :usuario AND activo = 1";
 
         $stmt = $conexion->prepare($query);
 

@@ -364,6 +364,7 @@ body {
 .dni {
 
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
 
     gap: 6px;
@@ -374,12 +375,113 @@ body {
 }
 
 
-.dni svg {
+.dni svg,
+.direccion svg {
 
     width: 17px;
     height: 17px;
 
     flex-shrink: 0;
+}
+
+
+/* LA DIRECCIÓN ES LO QUE MÁS USA EL COBRADOR, POR ESO VA MÁS MARCADA Y NO SE CORTA */
+
+.direccion {
+
+    display: flex;
+    align-items: flex-start;
+
+    gap: 6px;
+
+    margin-bottom: 6px;
+
+    color: var(--texto-principal);
+
+    font-size: 15px;
+    line-height: 1.25;
+
+    overflow-wrap: anywhere;
+}
+
+
+.etiquetas {
+
+    display: flex;
+    gap: 5px;
+}
+
+
+.etiqueta {
+
+    padding: 3px 9px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+
+.etiqueta-pagado {
+
+    background-color: #E8F5E9;
+    color: #2D7A32;
+}
+
+
+.etiqueta-visitas {
+
+    background-color: #E3F1FE;
+    color: #065DB7;
+}
+
+
+/* =====================================================
+   LINK VENCIDO
+   ===================================================== */
+
+.acceso-vencido {
+
+    max-width: 420px;
+    min-height: 100vh;
+
+    margin: 0 auto;
+    padding: 24px 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+}
+
+
+.acceso-vencido img {
+
+    width: 120px;
+    height: 120px;
+}
+
+
+.acceso-vencido h1 {
+
+    margin: 22px 0 10px;
+
+    font-size: 24px;
+}
+
+
+.acceso-vencido p {
+
+    margin: 0;
+
+    color: var(--texto-secundario);
+
+    font-size: 17px;
+    line-height: 1.5;
 }
 
 

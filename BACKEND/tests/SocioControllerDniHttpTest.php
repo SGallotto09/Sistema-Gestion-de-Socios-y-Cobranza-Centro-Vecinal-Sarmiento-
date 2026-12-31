@@ -71,7 +71,7 @@ class SocioControllerDniHttpTest extends TestCase
         $datos = json_decode($respuesta['body'], true);
 
         $this->assertSame(
-            'El DNI debe contener exactamente 8 números.',
+            'El DNI debe tener 7 u 8 números.',
             $datos['message'] ?? null
         );
     }

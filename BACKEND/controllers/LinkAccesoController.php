@@ -1,33 +1,20 @@
 <?php
 
-session_start();
+require_once '../utils/sesion.php';
 
 header('Content-Type: application/json');
 $input = json_decode(file_get_contents('php://input'), true);
 $method = $_SERVER['REQUEST_METHOD'];
-
-require_once '../database/database.php';
-require_once '../models/LinkAcceso.php';
 
 $cadenaConexion = Conexion::getInstance()->getConexion();
 $linkAcceso = new LinkAcceso();
 
 try {
     if ($method === 'POST') {
+        leerSesion();
+        $idAdministrador = exigirAdministrador();
 
-        if (!isset($_SESSION['id'])) {
-            http_response_code(401);
-
-            echo json_encode([
-                'message' => 'Usuario no autenticado.'
-            ]);
-
-            exit;
-        }
-
-        $idAdministrador = $_SESSION['id'];
-
-        createLinkController($linkAcceso, $cadenaConexion, $idAdministrador, $input['idCobrador'] ?? null, $input['duracionToken']) ?? null;
+        createLinkController($linkAcceso, $cadenaConexion, $idAdministrador, $input['idCobrador'] ?? null, $input['duracionToken'] ?? null);
     }
     elseif ($method === 'GET') {
         validarLinkAccesoController($linkAcceso, $cadenaConexion, $_GET['token'] ?? null);
@@ -67,7 +54,9 @@ function createLinkController($_linkAcceso, $_cadenaConexion, $_idAdministrador,
         throw new Exception('No se ha podido crear el link de acceso.');
     }
 
-    $url = "http://localhost/Proyecto/BACKEND/controllers/LinkAccesoController.php?token=" . urlencode($linkCreado['token']);
+    // EL LINK SALE CON LA MISMA DIRECCIÓN QUE ESTÁ USANDO ADMINISTRACIÓN: CON EL SISTEMA PUBLICADO LLEVA EL DOMINIO Y NO localhost
+    $protocolo = ($_SERVER['HTTPS'] ?? 'off') !== 'off' ? 'https' : 'http';
+    $url = "$protocolo://{$_SERVER['HTTP_HOST']}/Proyecto/BACKEND/controllers/LinkAccesoController.php?token=" . urlencode($linkCreado['token']);
 
     $linkCreado['url'] = $url;
 
@@ -79,17 +68,17 @@ function createLinkController($_linkAcceso, $_cadenaConexion, $_idAdministrador,
 }
 
 function validarLinkAccesoController($_linkAcceso, $_cadenaConexion, $_token) {
-    if (empty($_token)) throw new Exception('El enlace de acceso no es válido.');
+    $linkValidado = is_string($_token) ? $_linkAcceso->validarLinkAcceso($_cadenaConexion, $_token) : false;
 
-    $linkValidado = $_linkAcceso->validarLinkAcceso($_cadenaConexion, $_token);
+    if ($linkValidado) {
+        session_start();
+        session_regenerate_id(true);
 
-    if (!$linkValidado) throw new Exception('El link de acceso no es válido o ha vencido.');
+        $_SESSION['id_cobrador'] = $linkValidado['destinado_a'];
+        $_SESSION['id_link'] = $linkValidado['id'];
+    }
 
-    session_regenerate_id(true);
-
-    $_SESSION['cobrador_autenticado'] = true;
-    $_SESSION['id_cobrador'] = $linkValidado['destinado_a'];
-
+    // SI EL LINK VENCIÓ O NO ES VÁLIDO, ESA MISMA PÁGINA LE AVISA QUE TIENE QUE PEDIR OTRO
     header("Location: /Proyecto/FRONTEND/PAGES/cobrador.php");
     exit;
 }

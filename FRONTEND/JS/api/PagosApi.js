@@ -1,29 +1,11 @@
+import { pedir } from "./pedir.js";
+
 export class PagosApi {
-    async getCantidadDePagos() {
-        const response = await fetch('/Proyecto/BACKEND/controllers/PagoController.php');
-
-        const cantidadPagos = await response.json();
-
-        return cantidadPagos;
-    }
-
-    async registerPago(idCuota) {
-        const response = await fetch('/Proyecto/BACKEND/controllers/PagoController.php', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                id_cuota: idCuota
-            })
+    // pagado: true REGISTRA EL PAGO, false LO ANULA
+    registerPago(idCuota, pagado) {
+        return pedir('PagoController.php', 'POST', {
+            id_cuota: idCuota,
+            pagado: pagado
         });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.message);
-        }
-
-        return data;
     }
 }

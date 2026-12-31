@@ -1,29 +1,20 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../utils/sesion.php';
+
+leerSesion();
 
 header("Content-Type: application/json");
 
-$input= json_decode(file_get_contents("php://input"), true);
+$input = json_decode(file_get_contents("php://input"), true);
 
-$tokenPestania = $input["tokenPestania"] ?? null;
+$tokenPestania = $input["tokenPestania"] ?? '';
 
-if (!isset($_SESSION["id"]) ||!isset($_SESSION["token_pestania"])) {
-    echo json_encode([
-        "valida" => false
-    ]);
-
-    exit;
-}
-
-if (!hash_equals($_SESSION["token_pestania"], $tokenPestania)) {
-    echo json_encode([
-        "valida" => false
-    ]);
-
-    exit;
-}
+$valida = esAdministrador() &&
+            isset($_SESSION["token_pestania"]) &&
+            is_string($tokenPestania) &&
+            hash_equals($_SESSION["token_pestania"], $tokenPestania);
 
 echo json_encode([
-    "valida" => true
+    "valida" => $valida
 ]);

@@ -1,58 +1,66 @@
 <?php
-require_once '../models/Cuota.php';
+require_once __DIR__ . '/Cuota.php';
 
 class SocioModel {
     function getSocios($conexion) {
         $querySocios = "  SELECT s.id, s.nombre, s.apellido, s.dni, s.telefono, s.barrio, s.calle, s.altura, p.titulo
                 FROM socio AS s 
-                JOIN periodo AS p ON s.id_periodo = p.id AND s.eliminado IS NULL
+                JOIN periodo AS p ON s.id_periodo = p.id
+                WHERE s.activo = 1
                 ORDER BY s.apellido ASC, s.nombre ASC  ";
 
         $stmt = $conexion->prepare($querySocios);
 
         $stmt->execute();
 
-        $socios = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        if (!$socios) {
-            return null;
-        }
-
-        return $socios;
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // UN SOLO SOCIO CON LOS DATOS DEL LISTADO: DESPUÉS DE GUARDARLO, LA PANTALLA ACTUALIZA ESA FILA SIN VOLVER A PEDIR TODAS
+    function getSocioDelListado($conexion, $idSocio) {
+        $query = "SELECT s.id, s.nombre, s.apellido, s.dni, s.telefono, s.barrio, s.calle, s.altura, p.titulo
+                FROM socio AS s
+                JOIN periodo AS p ON s.id_periodo = p.id
+                WHERE s.id = :id";
+
+        $stmt = $conexion->prepare($query);
+
+        $stmt->execute([
+            'id' => $idSocio
+        ]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    // INCLUYE A LOS QUE DIO DE BAJA UN ADMINISTRADOR Y A LOS QUE SE DAN DE BAJA SOLOS POR DEBER DOS CUOTAS
     function getSociosDadosDeBaja($conexion) {
         $query = "SELECT s.id, s.nombre, s.apellido, s.dni, s.telefono, s.barrio, s.calle, s.altura, p.titulo, s.deleted_at
                   FROM socio AS s
                   JOIN periodo AS p ON s.id_periodo = p.id
-                  WHERE s.eliminado = 1
+                  WHERE s.activo = 0
                   ORDER BY s.apellido ASC, s.nombre ASC";
 
         $stmt = $conexion->prepare($query);
         $stmt->execute();
-        $socios = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return $socios ?: null;
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function getCantidadSocios($conexion) {
-        $query = "SELECT COUNT(*) AS cantidad FROM socio AS s 
-                JOIN cuota AS c ON c.id_socio = s.id 
-                AND s.eliminado IS NULL";
-        
+        $query = "SELECT COUNT(*) AS cantidad FROM socio WHERE activo = 1";
+
         $stmt = $conexion->prepare($query);
 
         $stmt->execute();
 
-        $cantidad = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        return $cantidad;
+        return (int)$stmt->fetchColumn();
     }
 
     function getSociosCobranza($conexion) {
         $querySocios = "SELECT s.id, s.nombre, s.apellido, s.dni, s.telefono, s.barrio, s.calle, s.altura,
                         c.id AS idCuota,
-                        COALESCE((SELECT pg.estado FROM pago AS pg WHERE pg.id_cuota = c.id ORDER BY pg.id DESC LIMIT 1), 0) AS estadoCuota
+                        COALESCE((SELECT pg.estado FROM pago AS pg WHERE pg.id_cuota = c.id ORDER BY pg.id DESC LIMIT 1), 0) AS estadoCuota,
+                        (SELECT COUNT(*) FROM visita AS v WHERE v.id_cuota = c.id) AS cantidadVisitas
                     FROM socio AS s
                     INNER JOIN (
                         SELECT id_socio, MAX(id) AS id_cuota
@@ -62,20 +70,14 @@ class SocioModel {
                         GROUP BY id_socio
                     ) AS ultimaCuota ON ultimaCuota.id_socio = s.id
                     INNER JOIN cuota AS c ON c.id = ultimaCuota.id_cuota
-                    WHERE s.eliminado IS NULL
+                    WHERE s.activo = 1
                     ORDER BY s.apellido ASC, s.nombre ASC;";
 
         $stmt = $conexion->prepare($querySocios);
 
         $stmt->execute();
 
-        $socios = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        if (!$socios) {
-            return null;
-        }
-
-        return $socios;
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function getSocioById($conexion, $idSocio) {
@@ -94,6 +96,24 @@ class SocioModel {
         }
 
         return $socio;
+    }
+
+    // BUSCA OTRO SOCIO CON EL MISMO DNI. SE COMPARA COMO NÚMERO PARA QUE 05123456 Y 5123456 CUENTEN COMO EL MISMO
+    function getSocioByDni($conexion, $dni, $idExcluido = 0) {
+        $query = "SELECT id, nombre, apellido, activo
+                  FROM socio
+                  WHERE CAST(dni AS UNSIGNED) = CAST(:dni AS UNSIGNED) AND id <> :id
+                  ORDER BY activo DESC, id ASC
+                  LIMIT 1";
+
+        $stmt = $conexion->prepare($query);
+
+        $stmt->execute([
+            'dni' => $dni,
+            'id'  => $idExcluido
+        ]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
     function getSociosFiltro($conexion, $parametro) {
@@ -185,14 +205,6 @@ class SocioModel {
             'updated_by'   => $idAdministrador,
             'updated_at'   => date('Y-m-d'),
         ]);
-
-        $filasModificadas = $stmt->rowCount();
-
-        if ($filasModificadas === 0) {
-            return false;
-        }
-
-        return true;
     }
 
     function deleteSocio($conexion, $idEliminar, $idAdministrador) {
@@ -222,7 +234,7 @@ class SocioModel {
     }
 
     function reactivarSocio($conexion, $idSocio, $idAdministrador) {
-        $query = "UPDATE socio SET activo = 1, eliminado = NULL, deleted_by = NULL, deleted_at = NULL, updated_by = :updated_by, updated_at = :updated_at WHERE id = :id AND eliminado = 1";
+        $query = "UPDATE socio SET activo = 1, eliminado = NULL, deleted_by = NULL, deleted_at = NULL, updated_by = :updated_by, updated_at = :updated_at WHERE id = :id AND activo = 0";
 
         $stmt = $conexion->prepare($query);
         
@@ -236,12 +248,13 @@ class SocioModel {
     }
 
     function darDeBajaSocio($conexion, $idSocio) {
-        $sql = "UPDATE socio SET activo = 0 WHERE id = :id_socio";
+        $sql = "UPDATE socio SET activo = 0, eliminado = 1, deleted_at = :deleted_at WHERE id = :id_socio";
 
         $stmt = $conexion->prepare($sql);
 
         $stmt->execute([
-            ':id_socio' => $idSocio
+            'id_socio'   => $idSocio,
+            'deleted_at' => date('Y-m-d')
         ]);
     }
 }

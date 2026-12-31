@@ -1,37 +1,20 @@
 <?php
 
-session_start();
+require_once '../utils/sesion.php';
+require_once '../models/Cuota.php';
 
-if (!isset($_SESSION['id'])) {
-    http_response_code(401);
-
-    echo json_encode([
-        'message' => 'Usuario no autenticado.'
-    ]);
-
-    exit;
-}
+leerSesion();
+exigirAdministrador();
 
 header('Content-Type: application/json');
 
-require_once '../database/database.php';
-require_once '../models/Cuota.php';
-
 $cadenaConexion = Conexion::getInstance()->getConexion();
 
-$method = $_SERVER['REQUEST_METHOD'];
-$idUsuario = $_SESSION['id'];
-
-$input = json_decode(file_get_contents('php://input'), true);
-
 try {
-    if ($method === 'GET') {
-        if (($_GET['accion'] ?? '') === 'historialSocio') {
-            getHistorialCuotasSocioController($cadenaConexion, $_GET['idSocio'] ?? null);
-        } else {
-            getCuotasSinPagarController($cadenaConexion);
-        }
-    }
+    match ($_GET['accion'] ?? null) {
+        'historialSocio' => getHistorialCuotasSocioController($cadenaConexion, $_GET['idSocio'] ?? null),
+        default          => throw new Exception('Acción no válida.')
+    };
 }
 catch (PDOException $e) {
     http_response_code(500);
@@ -43,16 +26,6 @@ catch (Exception $e) {
     http_response_code(400);
     echo json_encode([
         'message' => $e->getMessage()
-    ]);
-}
-
-function getCuotasSinPagarController($_cadenaConexion) {
-    $cuotaModel = new CuotaModel();
-    $cuotasSinPagar = $cuotaModel->getCuotasSinPagar($_cadenaConexion);
-
-    http_response_code(200);
-    echo json_encode([
-        'cuotasSinPagar' => $cuotasSinPagar
     ]);
 }
 

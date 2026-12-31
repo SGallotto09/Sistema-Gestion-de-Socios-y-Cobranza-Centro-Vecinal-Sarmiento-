@@ -55,10 +55,72 @@ class SocioValidacionesTest extends TestCase
 
         $this->expectException(Exception::class);
         $this->expectExceptionMessage(
-            'El DNI debe contener exactamente 8 números.'
+            'El DNI debe tener 7 u 8 números.'
         );
 
         validarCampos($datos);
+    }
+
+    public function testValidarCamposAceptaDniDeSieteNumeros(): void
+    {
+        $resultado = validarCampos($this->datosValidos(['dni' => '5123456']));
+
+        $this->assertSame('5123456', $resultado['dni']);
+    }
+
+    /**
+     * @dataProvider dnisConLargoInvalido
+     */
+    public function testValidarCamposRechazaDniConLargoInvalido(string $dni): void
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('El DNI debe tener 7 u 8 números.');
+
+        validarCampos($this->datosValidos(['dni' => $dni]));
+    }
+
+    public static function dnisConLargoInvalido(): array
+    {
+        return [
+            'seis números' => ['512345'],
+            'nueve números' => ['512345678'],
+        ];
+    }
+
+    /**
+     * @dataProvider alturasSinNumero
+     */
+    public function testValidarCamposGuardaCeroSiLaDireccionNoTieneNumero(string $altura): void
+    {
+        $resultado = validarCampos($this->datosValidos(['altura' => $altura]));
+
+        $this->assertSame('0', $resultado['altura']);
+    }
+
+    public static function alturasSinNumero(): array
+    {
+        return [['S/N'], ['s/n'], ['SN'], [' s / n ']];
+    }
+
+    public function testValidarCamposRechazaAlturaConTexto(): void
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('La altura debe ser un número, o S/N si la dirección no tiene.');
+
+        validarCampos($this->datosValidos(['altura' => '12 bis']));
+    }
+
+    private function datosValidos(array $cambios = []): array
+    {
+        return array_merge([
+            'nombre' => 'Juan',
+            'apellido' => 'Perez',
+            'dni' => '12345678',
+            'telefono' => '3564123456',
+            'barrio' => 'Centro',
+            'calle' => 'San Martin',
+            'altura' => '123',
+        ], $cambios);
     }
 
     public function testValidarCamposNormalizaEspacios(): void

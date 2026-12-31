@@ -1,3 +1,12 @@
+<?php
+
+require_once '../../BACKEND/tasks/validarSesionIniciada.php';
+require_once 'componentes/recursos.php';
+require_once '../../BACKEND/models/Socio.php';
+
+$datosIniciales = cargarDatosIniciales(fn($conexion) => (new SocioModel())->getSociosCobranza($conexion));
+
+?>
 <!DOCTYPE html>
 <html lang="es">
 
@@ -7,7 +16,10 @@
 
     <title>Lista de cobranza</title>
 
-    <link rel="stylesheet" href="../CSS/plantillaImprecion.css">
+    <link rel="stylesheet" href="<?= recurso('CSS/plantillaImprecion.css') ?>">
+    <script type="importmap"><?= json_encode(['imports' => modulosCompartidos()], JSON_UNESCAPED_SLASHES) ?></script>
+    <script type="application/json" id="datosIniciales"><?= json_encode($datosIniciales, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
+    <script type="module" blocking="render" src="<?= recurso('JS/controllers/PlantillaImprecionController.js') ?>"></script>
 </head>
 
 <body>
@@ -54,8 +66,6 @@
             <button id="btnImprimir">Imprimir</button>
         </div>
     </div>
-
-    <script src="../JS/controllers/PlantillaImprecionController.js" type="module"></script>
 </body>
 
 </html>

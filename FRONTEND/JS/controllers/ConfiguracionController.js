@@ -1,8 +1,6 @@
-document.addEventListener('DOMContentLoaded', iniciarConfiguracion);
+iniciarConfiguracion();
 
 function iniciarConfiguracion() {
-    lucide.createIcons();
-
     const radioClaro = document.getElementById('claro');
     const radioOscuro = document.getElementById('oscuro');
     const btnGuardarCambios = document.getElementById('btnGuardarCambios');

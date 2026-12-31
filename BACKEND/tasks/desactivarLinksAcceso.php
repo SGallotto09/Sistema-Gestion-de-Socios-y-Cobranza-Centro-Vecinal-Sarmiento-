@@ -1,5 +1,11 @@
 <?php
 
+// ESTA TAREA LA EJECUTA EL PROGRAMADOR DE TAREAS DE WINDOWS. DESDE EL NAVEGADOR NO SE PUEDE USAR
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Acceso no autorizado.');
+}
+
 require_once __DIR__ . '/../database/database.php';
 
 try {

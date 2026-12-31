@@ -1,16 +1,13 @@
 <?php
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../utils/sesion.php';
 
-if (!isset($_SESSION['cobrador_autenticado']) || 
-    $_SESSION['cobrador_autenticado'] !== true || 
-    !isset($_SESSION['id_cobrador']) ||
-    !filter_var($_SESSION['id_cobrador'], FILTER_VALIDATE_INT)) {
-        
+leerSesion();
+
+if (!esCobrador()) {
     http_response_code(403);
-    exit('Acceso no autorizado.');
+    require __DIR__ . '/../../FRONTEND/PAGES/componentes/accesoVencido.php';
+    exit;
 }
 
 ?>

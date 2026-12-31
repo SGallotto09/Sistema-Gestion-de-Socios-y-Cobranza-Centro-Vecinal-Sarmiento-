@@ -8,7 +8,7 @@ async function verificarPestania() {
             }
         );
 
-        window.location.href = 'login.html';
+        window.location.href = 'login.php';
         return;
     }
 
@@ -29,7 +29,7 @@ async function verificarPestania() {
     if (!data.valida) {
         sessionStorage.removeItem('tokenPestania');
 
-        window.location.href = 'login.html';
+        window.location.href = 'login.php';
     }
 }
 

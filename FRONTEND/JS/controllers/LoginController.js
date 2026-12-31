@@ -1,54 +1,65 @@
 import { LoginApi } from "../api/AuthApi.js";
-import {mostrarModalExitoConAccion, mostrarModalError} from "./ModalExitoYErrorController.js";
+import { mostrarModalError } from "./ModalErrorController.js";
+import { guardarConBoton } from "../utils/botones.js";
 
-document.addEventListener('DOMContentLoaded', iniciarLogin);
+iniciarLogin();
 
 function iniciarLogin() {
     const loginApi = new LoginApi();
 
-    lucide.createIcons();
-
+    const formLogin = document.getElementById('formLogin');
     const txtUsuario = document.getElementById('txtUsuario');
     const txtContrasenia = document.getElementById('txtContrasenia');
     const btnIniciarSesion = document.getElementById('btnIniciarSesion');
+
+    lucide.createIcons();
 
     txtUsuario.addEventListener('input', () => {
         txtUsuario.value = txtUsuario.value.replace(/\s/g, '');
     });
 
-    btnIniciarSesion.addEventListener('click', async () => {
+    // EL ENVÍO DEL FORMULARIO SIRVE TANTO PARA EL BOTÓN COMO PARA LA TECLA ENTER
+    formLogin.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        if (validarCampos()) guardarConBoton(btnIniciarSesion, iniciarSesion);
+    });
+
+    function validarCampos() {
         if (txtUsuario.value === '') {
-            alert('El usuario es obligatorio');
-            return;
+            mostrarModalError('Dato obligatorio', 'El usuario es obligatorio.');
+            txtUsuario.focus();
+            return false;
         }
 
         if (!/^[A-Za-z0-9._-]{1,50}$/.test(txtUsuario.value)) {
             mostrarModalError('Usuario inválido', 'Usá solo letras sin tilde, números, punto, guion o guion bajo.');
-            return;
+            txtUsuario.focus();
+            return false;
         }
 
         if (txtContrasenia.value === '') {
-            alert('La contrasenia es obligatoria');
-            return;
+            mostrarModalError('Dato obligatorio', 'La contraseña es obligatoria.');
+            txtContrasenia.focus();
+            return false;
         }
 
+        return true;
+    }
+
+    async function iniciarSesion() {
         try {
             const usuarioEncontrado = await loginApi.iniciarSesion(txtUsuario.value, txtContrasenia.value);
 
             sessionStorage.setItem('usuarioLogeado', JSON.stringify(usuarioEncontrado));
 
-            mostrarModalExitoConAccion(
-                'Inicio de sesión exitoso',
-                `${usuarioEncontrado.message} ${usuarioEncontrado.usuarioEncontrado.nombre}, ¡bienvenido al sistema!`,
-                () => {
-                    window.location.href = 'dashboard.php';
-                }
-            );
+            window.location.href = 'dashboard.php';
         } catch (error) {
             mostrarModalError('Error al iniciar sesión', error.message);
 
             txtUsuario.value = '';
             txtContrasenia.value = '';
+            txtUsuario.focus();
         }
-    });
+    }
 }

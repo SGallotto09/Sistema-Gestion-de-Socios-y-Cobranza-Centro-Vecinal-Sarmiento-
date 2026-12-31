@@ -1,9 +1,11 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../utils/sesion.php';
 
-if (!isset($_SESSION['id'])) {
-    header('Location: login.html');
+leerSesion();
+
+if (!esAdministrador()) {
+    header('Location: login.php');
     exit;
 }
 

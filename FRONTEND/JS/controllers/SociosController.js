@@ -1,14 +1,16 @@
 import { SocioApi } from "../api/SociosApi.js";
-import {mostrarModalExito, mostrarModalError} from "./ModalExitoYErrorController.js";
+import { mostrarModalError } from "./ModalErrorController.js";
+import { leerDatosIniciales } from "../utils/datosIniciales.js";
+import { guardarConBoton } from "../utils/botones.js";
+import { crearListado } from "../utils/listado.js";
+import { buscarSocios, crearCeldasSocio, formatearAltura, formatearDNI, ordenarSocios } from "../utils/sociosUtils.js";
 
-document.addEventListener('DOMContentLoaded', iniciarSocios);
+iniciarSocios();
 
 function iniciarSocios() {
-    lucide.createIcons();
-
     // VARIABLES
 
-    // CLASE SocioApo
+    // CLASE SocioApi
     const socioApi = new SocioApi();
 
     // MODALES
@@ -24,21 +26,12 @@ function iniciarSocios() {
 
     // TABLA
     const tbodySocios = document.getElementById('tbodySocios');
-    let socios = [];
-    let sociosFiltrados = [];
-    let mostrandoBajas = false;
-    let paginaActual = 1;
-    const sociosPorPagina = 10;
-
-    const contenedorPaginas = document.getElementById('contenedorPaginas');
-    const btnAnterior = document.getElementById('btnAnterior');
-    const btnSiguiente = document.getElementById('btnSiguiente');
-    const tituloCantiadSocios = document.getElementById('tituloCantiadSocios');
+    const listado = crearListado({ crearFila, obtenerMensajeVacio });
+    let socios = leerDatosIniciales() ?? [];
 
     // FILTRO
-    let txtBuscarSocio = document.getElementById('txtBuscarSocio');
-    const btnBuscarSocio = document.getElementById('btnBuscarSocio');
-    let txtSelectFiltro = document.getElementById('selectFiltro');
+    const txtBuscarSocio = document.getElementById('txtBuscarSocio');
+    const txtSelectFiltro = document.getElementById('selectFiltro');
 
     // VARIABLES DE ALTA SOCIO
     const txtApellidoAlta = document.getElementById('txtApellidoSocioAlta');
@@ -48,9 +41,9 @@ function iniciarSocios() {
     const txtBarrioAlta = document.getElementById('txtBarrioSocioAlta');
     const txtCalleAlta = document.getElementById('txtCalleSocioAlta');
     const txtAlturaAlta = document.getElementById('txtAlturaSocioAlta');
+    const camposAlta = [txtNombreAlta, txtApellidoAlta, txtDniAlta, txtTelefonoAlta, txtBarrioAlta, txtCalleAlta, txtAlturaAlta];
 
     // VARIABLES DE EDITAR SOCIO
-    let socioAEditar = {};
     const txtIdSocioEditar = document.getElementById('txtIdSocioEditar');
     const txtApellidoEditar = document.getElementById('txtApellidoSocioEditar');
     const txtNombreEditar = document.getElementById('txtNombreSocioEditar');
@@ -60,458 +53,189 @@ function iniciarSocios() {
     const txtCalleEditar = document.getElementById('txtCalleSocioEditar');
     const txtAlturaEditar = document.getElementById('txtAlturaSocioEditar');
     const txtPeriodoEditar = document.getElementById('txtPeriodoSocioEditar');
+    const camposEditar = [txtNombreEditar, txtApellidoEditar, txtDniEditar, txtTelefonoEditar, txtBarrioEditar, txtCalleEditar, txtAlturaEditar];
+    let datosOriginales = [];
 
     // ID PARA ELIMINAR SOCIO
     let idEliminar = '';
+    const nombreSocioEliminar = document.getElementById('nombreSocioEliminar');
+    const dniSocioEliminar = document.getElementById('dniSocioEliminar');
 
     // COMPORTAMIENTOS
 
-    txtBuscarSocio.addEventListener('input', (e) => {
-        let texto = txtBuscarSocio.value.trim();
+    txtBuscarSocio.addEventListener('input', () => listado.mostrar(filtrarSocios()));
+    txtSelectFiltro.addEventListener('change', () => listado.mostrar(filtrarSocios()));
 
-        filtrarSocios(texto);
-    });
+    btnNuevoSocio.addEventListener('click', () => openModal(modalAltaSocio));
 
-    btnNuevoSocio.addEventListener('click', () => {
-        openModal(modalAltaSocio);
-    })
-
-    btnDarDeAltaSocio.addEventListener('click', async () => {
-        const creado = await darDeAltaSocio();
-
-        if (creado) {
-            closeModal(modalAltaSocio);
-            limpiarCamposAltaSocio();
-            await cargarSocios();
-        } 
-    });
-
-    btnEditarSocio.addEventListener('click', async () => {
-        const editado = await editarSocio();
-
-        if (editado) {
-            closeModal(modalEditarSocio);
-            await cargarSocios();
-        }
-    });
-
-    btnEliminarSocio.addEventListener('click', async () => {
-        const eliminado = await eliminarSocio();
-
-        if (eliminado) {
-            closeModal(modalEliminarSocio);
-
-            await cargarSocios();
-            idEliminar = '';
-        }
-    });
-
-    txtSelectFiltro.addEventListener('change', async () => {
-        try {
-            await filtrarSociosPorFiltro(txtSelectFiltro.value);
-        } catch (error) {
-            mostrarModalError('Error al cargar socios', error.message);
-        }
-    });
+    btnDarDeAltaSocio.addEventListener('click', () => guardarConBoton(btnDarDeAltaSocio, darDeAltaSocio));
+    btnEditarSocio.addEventListener('click', () => guardarConBoton(btnEditarSocio, editarSocio));
+    btnEliminarSocio.addEventListener('click', eliminarSocio);
 
     tbodySocios.addEventListener('click', (e) => {
-        const botonReactivar = e.target.closest('.reactivar');
-        const botonEditar = e.target.closest('.lapiz');
-        const botonEliminar = e.target.closest('.tacho');
+        const fila = e.target.closest('tr[data-id]');
 
-        if (botonReactivar) {
-            reactivarSocio(botonReactivar.closest('tr').dataset.id);
-            return;
-        }
+        if (!fila) return;
 
-        if (botonEditar) {
-            completarCamposConDatosFila(botonEditar.closest('tr'));
-            socioAEditar = {
-                id: txtIdSocioEditar.value,
-                nombre: txtNombreEditar.value, 
-                apellido: txtApellidoEditar.value,
-                dni: txtDniEditar.value,
-                telefono: txtTelefonoEditar.value,
-                barrio: txtBarrioEditar.value,
-                calle: txtCalleEditar.value,
-                altura: txtAlturaEditar.value
-            };
-            openModal(modalEditarSocio);
-        }
+        const socio = socios.find(item => String(item.id) === fila.dataset.id);
 
-        if (botonEliminar) {
-            idEliminar = botonEliminar.closest('tr').dataset.id;
-            openModal(modalEliminarSocio);
-        }
-    }); 
-
-    btnAnterior.addEventListener("click", () => {
-        if (paginaActual > 1) {
-            paginaActual--;
-
-            mostrarPagina();
-            crearPaginacion();
-        }
+        if (e.target.closest('.lapiz')) abrirEditarSocio(socio);
+        if (e.target.closest('.tacho')) abrirEliminarSocio(socio);
     });
 
-    btnSiguiente.addEventListener("click", () => {
-        const totalPaginas = Math.ceil(sociosFiltrados.length / sociosPorPagina);
-
-        if (paginaActual < totalPaginas) {
-            paginaActual++;
-
-            mostrarPagina();
-            crearPaginacion();
-        }
-    });
+    listado.mostrar(filtrarSocios());
 
     // FUNCIONES
     function openModal(modal) {
         modal.classList.add('modal--show');
     }
 
+    // DEVUELVE false SI YA ESTABA CERRADO, ASÍ UN DOBLE CLIC EN "GUARDAR" NO GUARDA DOS VECES
     function closeModal(modal) {
+        const estabaAbierto = modal.classList.contains('modal--show');
+
         modal.classList.remove('modal--show');
+
+        return estabaAbierto;
     }
 
-    async function cargarSocios() {
-        socios = mostrandoBajas ? await socioApi.obtenerSociosDadosDeBaja() : await socioApi.obtenerSocios();
-        socios = Array.isArray(socios) ? socios : [];
-
-        sociosFiltrados = socios;
-        paginaActual = 1;
-
-        mostrarPagina();
-        crearPaginacion();
+    // APLICA JUNTOS EL ORDEN ELEGIDO Y LA BÚSQUEDA
+    function filtrarSocios() {
+        return buscarSocios(ordenarSocios(socios, txtSelectFiltro.value), txtBuscarSocio.value);
     }
 
-    async function reactivarSocio(id) {
+    // SI ALGO FALLÓ PUDO SER PORQUE OTRA PERSONA LO CAMBIÓ ANTES: SE TRAE CÓMO QUEDÓ DE VERDAD
+    async function traerSocios() {
         try {
-            const resultado = await socioApi.reactivarSocio(id);
-            mostrarModalExito('Socio reactivado', resultado.message);
-            await cargarSocios();
+            socios = await socioApi.obtenerSocios();
+            listado.actualizar(filtrarSocios());
         } catch (error) {
-            mostrarModalError('Error al reactivar el socio', error.message);
+            console.error('No se pudo actualizar el listado:', error.message);
         }
     }
 
+    // PONE EN EL LISTADO AL SOCIO QUE SE ACABA DE GUARDAR, EN EL LUGAR QUE LE TOCA POR APELLIDO Y NOMBRE
+    function ponerEnListado(socio) {
+        socios = [...socios.filter(item => item.id !== socio.id), socio].sort((a, b) =>
+            a.apellido.localeCompare(b.apellido, 'es') || a.nombre.localeCompare(b.nombre, 'es')
+        );
+
+        listado.actualizar(filtrarSocios(), socio.id);
+    }
+
+    function abrirEditarSocio(socio) {
+        txtIdSocioEditar.value = socio.id;
+        txtApellidoEditar.value = socio.apellido;
+        txtNombreEditar.value = socio.nombre;
+        txtDniEditar.value = socio.dni;
+        txtTelefonoEditar.value = socio.telefono;
+        txtBarrioEditar.value = socio.barrio;
+        txtCalleEditar.value = socio.calle;
+        txtAlturaEditar.value = formatearAltura(socio.altura);
+        txtPeriodoEditar.value = socio.titulo;
+
+        datosOriginales = camposEditar.map(campo => campo.value);
+        openModal(modalEditarSocio);
+    }
+
+    function abrirEliminarSocio(socio) {
+        idEliminar = socio.id;
+        nombreSocioEliminar.textContent = `Nº ${socio.id} - ${socio.apellido} ${socio.nombre}`;
+        dniSocioEliminar.textContent = `DNI: ${formatearDNI(socio.dni)}`;
+        openModal(modalEliminarSocio);
+    }
+
     async function darDeAltaSocio() {
-        if (!validarCampos(txtNombreAlta, txtApellidoAlta, txtDniAlta, txtTelefonoAlta, txtBarrioAlta, txtCalleAlta, txtAlturaAlta)) return;
+        if (!validarCampos(...camposAlta)) return;
 
         try {
-            const nuevoSocio = await socioApi.darDeAltaSocio(
-                txtNombreAlta.value,
-                txtApellidoAlta.value,
-                txtDniAlta.value,
-                txtTelefonoAlta.value,
-                txtBarrioAlta.value,
-                txtCalleAlta.value,
-                txtAlturaAlta.value
-            );
+            const { socio } = await socioApi.darDeAltaSocio(...camposAlta.map(campo => campo.value));
 
-            mostrarModalExito('Socio creado', nuevoSocio.message);
-            return true;
+            closeModal(modalAltaSocio);
+            camposAlta.forEach(campo => campo.value = '');
+
+            // SI HABÍA UNA BÚSQUEDA ESCRITA, EL SOCIO NUEVO PODRÍA NO VERSE
+            txtBuscarSocio.value = '';
+            ponerEnListado(socio);
+            listado.resaltar(socio.id);
         } catch (error) {
             mostrarModalError('Error al crear el socio', error.message);
-            return false;
         }
     }
 
     async function editarSocio() {
-        if (!validarCampos(txtNombreEditar, txtApellidoEditar, txtDniEditar, txtTelefonoEditar, txtBarrioEditar, txtCalleEditar, txtAlturaEditar)) return;
+        if (!validarCampos(...camposEditar)) return;
 
-        if (
-            socioAEditar.id         ===     txtIdSocioEditar.value  &&
-            socioAEditar.nombre     ===     txtNombreEditar.value   &&    
-            socioAEditar.apellido   ===     txtApellidoEditar.value &&
-            socioAEditar.dni        ===     txtDniEditar.value      &&
-            socioAEditar.telefono   ===     txtTelefonoEditar.value &&
-            socioAEditar.barrio     ===     txtBarrioEditar.value   &&
-            socioAEditar.calle      ===     txtCalleEditar.value    &&
-            socioAEditar.altura     ===     txtAlturaEditar.value
-        ) {
-            alert('No se realizaron cambios');
+        // SI NO CAMBIÓ NADA NO HAY QUÉ GUARDAR
+        if (camposEditar.every((campo, i) => campo.value === datosOriginales[i])) {
+            closeModal(modalEditarSocio);
             return;
         }
 
         try {
-            const socioEditado = await socioApi.editarSocio(
-                txtIdSocioEditar.value,
-                txtNombreEditar.value,
-                txtApellidoEditar.value,
-                txtDniEditar.value,
-                txtTelefonoEditar.value,
-                txtBarrioEditar.value,
-                txtCalleEditar.value,
-                txtAlturaEditar.value
-            );
+            const { socio } = await socioApi.editarSocio(txtIdSocioEditar.value, ...camposEditar.map(campo => campo.value));
 
-            mostrarModalExito('Socio editado', socioEditado.message);
-            return true;
-
+            closeModal(modalEditarSocio);
+            ponerEnListado(socio);
         } catch (error) {
             mostrarModalError('Error al editar el socio', error.message);
-            return false;
         }
     }
 
+    // SALE DEL LISTADO EN EL ACTO Y SE GUARDA MIENTRAS TANTO. SI NO SE PUDO GUARDAR, VUELVE A APARECER Y AVISA
     async function eliminarSocio() {
+        const id = idEliminar;
+        const socio = socios.find(item => item.id === id);
+
+        if (!closeModal(modalEliminarSocio)) return;
+
+        socios = socios.filter(item => item !== socio);
+        listado.actualizar(filtrarSocios());
+
         try {
-            const data = await socioApi.eliminarSocio(idEliminar);
-            mostrarModalExito('Socio dado de baja', data.message);
-
-            return true;
+            await socioApi.eliminarSocio(id);
         } catch (error) {
+            ponerEnListado(socio);
             mostrarModalError('Error al dar de baja el socio', error.message);
-            return false;
+            traerSocios();
         }
     }
 
-    function mostrarPagina() {
-        const inicio = (paginaActual - 1) * sociosPorPagina;
-        const fin = inicio + sociosPorPagina;
-
-        const sociosPagina = sociosFiltrados.slice(inicio, fin);
-
-        if (sociosPagina.length === 0) {
-            tbodySocios.innerHTML = `
-                <tr>
-                    <td colspan="10" class="mensaje-sin-socios">
-                        <div class="sin-socios-contenido">
-                            <div class="sin-socios-icono">
-                                <i data-lucide="users-round"></i>
-                            </div>
-
-                        <h3>${mostrandoBajas ? 'No hay socios dados de baja' : 'No hay socios registrados'}</h3>
-
-                            <p>
-                            ${mostrandoBajas ? 'No hay socios dados de baja para mostrar.' : 'Actualmente no hay socios para mostrar.'}
-                            </p>
-                        </div>
-                    </td>
-                </tr>
-            `;
-
-            tituloCantiadSocios.style.display = 'none';
-            btnAnterior.style.display = 'none';
-            btnSiguiente.style.display = 'none';
-
-            lucide.createIcons();
-            return;
-        }
-        tituloCantiadSocios.style.display = 'flex';
-        btnAnterior.style.display = 'flex';
-        btnSiguiente.style.display = 'flex';
-
-        let filas = "";
-
-        for (let i = 0; i < sociosPagina.length; i++) {
-            filas += 
-                `<tr data-id="${sociosPagina[i].id}">
-                    <td>${sociosPagina[i].id}</td>
-                    <td>${sociosPagina[i].apellido}</td>
-                    <td>${sociosPagina[i].nombre}</td>
-                    <td>${sociosPagina[i].dni}</td>
-                    <td>${sociosPagina[i].telefono}</td>
-                    <td>${sociosPagina[i].barrio}</td>
-                    <td>${sociosPagina[i].calle}</td>
-                    <td>${sociosPagina[i].altura}</td>
-                    <td>${sociosPagina[i].titulo}</td>
-                    <td>
-                        ${mostrandoBajas
-                            ? '<i data-lucide="user-round-check" class="iconoTabla reactivar" title="Reactivar socio" role="button" aria-label="Reactivar socio"></i>'
-                            : '<i data-lucide="pencil" class="iconoTabla lapiz"></i><i data-lucide="trash-2" class="iconoTabla tacho"></i>'}
-                    </td>
-                </tr>`;
-        }
-        tbodySocios.innerHTML = filas;
-        tituloCantiadSocios.textContent = `Mostrando 1 a 10 de ${sociosFiltrados.length} socios`;
-        lucide.createIcons();
+    function crearFila(socio) {
+        return `
+            <tr data-id="${socio.id}">
+                ${crearCeldasSocio(socio)}
+                <td class="col-acciones">
+                    <button type="button" class="iconoTabla lapiz" title="Editar">
+                        <i data-lucide="pencil"></i>
+                        <span>Editar</span>
+                    </button><button type="button" class="iconoTabla tacho" title="Dar de baja">
+                        <i data-lucide="trash-2"></i>
+                        <span>Dar de baja</span>
+                    </button>
+                </td>
+            </tr>
+        `;
     }
 
-    function crearPaginacion() {
-        contenedorPaginas.innerHTML = "";
-
-        const totalPaginas = Math.ceil(sociosFiltrados.length / sociosPorPagina);
-
-        function agregarBoton(numero) {
-            const boton = document.createElement('button');
-
-            boton.classList.add('btnPagina');
-            boton.textContent = numero;
-
-            if (numero === paginaActual) {
-                boton.classList.add('paginaActiva');
-            }
-
-            boton.addEventListener('click', () => {
-                paginaActual = numero;
-
-                mostrarPagina();
-                crearPaginacion();
-            });
-
-            contenedorPaginas.appendChild(boton);
+    function obtenerMensajeVacio() {
+        if (txtBuscarSocio.value.trim() !== '') {
+            return {
+                titulo: 'No encontramos socios con esa búsqueda',
+                detalle: 'Probá con otro dato: apellido, nombre, DNI, teléfono o dirección.'
+            };
         }
 
-        function agregarPuntos() {
-            const puntos = document.createElement('span');
-
-            puntos.textContent = '...';
-            puntos.classList.add('puntosPaginacion');
-
-            contenedorPaginas.appendChild(puntos);
-        }
-
-        // Si hay pocas páginas, mostramos todas
-        if (totalPaginas <= 7) {
-            for (let i = 1; i <= totalPaginas; i++) {
-                agregarBoton(i);
-            }
-
-            return;
-        }
-
-        // SI ESTAMOS CERCA DEL PRINCIPIO
-        if (paginaActual <= 3) {
-
-            agregarBoton(1);
-            agregarBoton(2);
-            agregarBoton(3);
-            agregarBoton(4);
-
-            agregarPuntos();
-
-            agregarBoton(totalPaginas);
-        }   
-
-        // SI ESTAMOS EN EL MEDIO
-        else if (paginaActual < totalPaginas - 2) {
-            agregarBoton(1);
-
-            agregarPuntos();
-
-            agregarBoton(paginaActual - 1);
-            agregarBoton(paginaActual);
-            agregarBoton(paginaActual + 1);
-
-            agregarPuntos();
-
-            agregarBoton(totalPaginas);
-        }
-
-        // SI ESTAMOS CERCA DEL FINAL
-        else {
-            agregarBoton(1);
-
-            agregarPuntos();
-
-            agregarBoton(totalPaginas - 3);
-            agregarBoton(totalPaginas - 2);
-            agregarBoton(totalPaginas - 1);
-            agregarBoton(totalPaginas);
-        }
-    }
-
-    function filtrarSocios(texto) {
-        texto = texto.toLowerCase().trim();
-
-        if (texto === '') {
-            sociosFiltrados = socios;
-        }
-        else {
-            sociosFiltrados = socios.filter(socio => {
-                const nombreCompleto = `${socio.apellido} ${socio.nombre}`.toLowerCase();
-                const dni = socio.dni.toString();
-
-                return nombreCompleto.includes(texto) || dni.includes(texto);
-            });
-        }
-
-        paginaActual = 1;
-
-        mostrarPagina();
-        crearPaginacion();
-    }
-
-    async function filtrarSociosPorFiltro(filtro) {
-        paginaActual = 1;
-
-        if (filtro === 'Dados de baja') {
-            mostrandoBajas = true;
-            document.querySelector('.header h1').textContent = 'Socios dados de baja';
-            socios = await socioApi.obtenerSociosDadosDeBaja();
-            socios = Array.isArray(socios) ? socios : [];
-            sociosFiltrados = socios;
-            mostrarPagina();
-            crearPaginacion();
-            return;
-        }
-
-        if (mostrandoBajas) {
-            mostrandoBajas = false;
-            document.querySelector('.header h1').textContent = 'Socios';
-            socios = await socioApi.obtenerSocios();
-            socios = Array.isArray(socios) ? socios : [];
-        }
-
-        if (filtro === '' || filtro === 'Filtro') {
-            sociosFiltrados = socios;
-
-            mostrarPagina();
-            crearPaginacion();
-            return;
-        }
-
-        sociosFiltrados = [...socios];
-
-        switch (filtro) {
-            case 'Numero socio':
-                sociosFiltrados.sort((a, b) => a.id - b.id);
-                break;
-
-            case 'DNI':
-                sociosFiltrados.sort((a, b) => a.dni - b.dni);
-                break;
-
-            case 'Barrio':
-                sociosFiltrados.sort((a, b) => {
-                    const comparacionBarrio = a.barrio.toLowerCase().localeCompare(b.barrio.toLowerCase());
-
-                    if (comparacionBarrio !== 0) {
-                        return comparacionBarrio;
-                    }
-
-                    return a.calle.toLowerCase().localeCompare(b.calle.toLowerCase());
-                });
-                break;
-
-            case 'Calle':
-                sociosFiltrados.sort((a, b) => a.calle.toLowerCase().localeCompare(b.calle.toLowerCase()));
-                break;
-
-            default:
-                sociosFiltrados = socios;
-                break;
-        }
-
-        mostrarPagina();
-        crearPaginacion();
-    }
-
-    function completarCamposConDatosFila(fila) {
-        txtIdSocioEditar.value =  fila.cells[0].textContent;
-        txtApellidoEditar.value = fila.cells[1].textContent;
-        txtNombreEditar.value = fila.cells[2].textContent;
-        txtDniEditar.value = fila.cells[3].textContent;
-        txtTelefonoEditar.value = fila.cells[4].textContent;
-        txtBarrioEditar.value = fila.cells[5].textContent;
-        txtCalleEditar.value = fila.cells[6].textContent;
-        txtAlturaEditar.value = fila.cells[7].textContent;
-        txtPeriodoEditar.value = fila.cells[8].textContent;
+        return {
+            titulo: 'No hay socios registrados',
+            detalle: 'Cargá el primero con el botón "Nuevo socio".'
+        };
     }
 
     function validarCampos(nombre, apellido, dni, telefono, barrio, calle, altura) {
+
+    // LETRAS DE CUALQUIER IDIOMA, Y TAMBIÉN D'Angelo, Pérez-Gómez O Ma. Elena
+    const formatoNombre = /^\p{L}[\p{L}\s'’.-]*$/u;
 
     const apellidoLimpio = apellido.value.trim();
 
@@ -525,10 +249,10 @@ function iniciarSocios() {
         return false;
     }
 
-    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(apellidoLimpio)) {
+    if (!formatoNombre.test(apellidoLimpio)) {
         mostrarModalError(
             'Dato inválido',
-            'El apellido solo puede contener letras y espacios.'
+            'El apellido solo puede contener letras, espacios, puntos, apóstrofos y guiones.'
         );
 
         apellido.focus();
@@ -547,10 +271,10 @@ function iniciarSocios() {
         return false;
     }
 
-    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/.test(nombreLimpio)) {
+    if (!formatoNombre.test(nombreLimpio)) {
         mostrarModalError(
             'Dato inválido',
-            'El nombre solo puede contener letras y espacios.'
+            'El nombre solo puede contener letras, espacios, puntos, apóstrofos y guiones.'
         );
 
         nombre.focus();
@@ -663,10 +387,10 @@ function iniciarSocios() {
         return false;
     }
 
-    if (!/^\d+$/.test(alturaLimpia)) {
+    if (!/^(\d+|s\s*\/?\s*n)$/i.test(alturaLimpia)) {
         mostrarModalError(
             'Dato inválido',
-            'La altura solo puede contener números.'
+            'La altura debe ser un número. Si la dirección no tiene, escribí S/N.'
         );
 
         altura.focus();
@@ -675,16 +399,4 @@ function iniciarSocios() {
 
     return true;
 }
-
-    function limpiarCamposAltaSocio() {
-        txtApellidoAlta.value = '';
-        txtNombreAlta.value = '';
-        txtDniAlta.value = '';
-        txtTelefonoAlta.value = '';
-        txtBarrioAlta.value = '';
-        txtCalleAlta.value = '';
-        txtAlturaAlta.value = '';
-    }
-
-    cargarSocios();
 }

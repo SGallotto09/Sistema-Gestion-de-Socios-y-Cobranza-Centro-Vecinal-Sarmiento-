@@ -206,3 +206,16 @@ body {
     grid-template-areas: 'menu contenedor-general';
     grid-template-columns: 20% 1fr;
 }
+
+/* AL ABRIRSE, EL MODAL RESPONDE EN EL ACTO. AL CERRARSE, SIGUE TAPANDO LO DE ATRÁS LOS 0.2s QUE TARDA EN IRSE:
+   ASÍ EL SEGUNDO CLIC DE UN DOBLE CLIC EN "GUARDAR" NO CAE SOBRE EL LISTADO */
+section.modal {
+    visibility: hidden;
+    pointer-events: auto;
+    transition: opacity 0.2s, visibility 0s 0.2s;
+}
+
+section.modal.modal--show {
+    visibility: visible;
+    transition: opacity 0.2s;
+}

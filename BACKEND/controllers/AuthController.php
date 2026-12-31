@@ -2,7 +2,7 @@
 
 header('Content-Type: application/json');
 
-require_once '../database/database.php';
+require_once '../utils/sesion.php';
 require_once '../models/Login.php';
 
 $cadenaConexion = Conexion::getInstance()->getConexion();
@@ -50,6 +50,7 @@ function userLoged($_cadenaConexion, $_usuario, $_contrasenia) {
     $logueado = $login->validarUsuario($_cadenaConexion, $usuario, $contrasenia);
 
     if (!$logueado) throw new Exception('No se pudo iniciar sesión. Credenciales incorrectas.');
+    if ($logueado['rol'] !== 'Administrador') responderError(403, 'Los cobradores entran con el link que les envía administración.');
 
     session_start();
     session_regenerate_id(true);

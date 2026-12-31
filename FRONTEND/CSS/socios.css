@@ -207,6 +207,25 @@ td {
     display: inline-block;
     vertical-align: middle;
     cursor: pointer;
+
+    border: none;
+    border-radius: 10px;
+    background-color: transparent;
+}
+
+/* EL TEXTO DE LOS BOTONES SE MUESTRA SOLO EN CELULAR (VER responsive.css) */
+.iconoTabla span {
+    display: none;
+}
+
+/* EL SOCIO RECIÉN CARGADO SE MARCA UN INSTANTE, ASÍ SE VE DÓNDE QUEDÓ */
+.fila-nueva,
+.fila-nueva > td {
+    animation: marcarFila 0.8s ease-out;
+}
+
+@keyframes marcarFila {
+    from { background-color: var(--bg-success); }
 }
 
 .iconoTabla:hover {
@@ -329,7 +348,7 @@ td {
 }
 
 .modal_content_eliminar_socio {
-    height: 50%;
+    min-height: 50%;
     max-width: 600px;
 }
 
@@ -546,6 +565,22 @@ td {
 
 .modal_body_eliminar_socio h3 {
     color: var(--placeholder);
+}
+
+.socio_a_eliminar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    margin: 12px 0 20px;
+
+    font-size: 17px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.socio_a_eliminar strong {
+    font-size: 22px;
 }
 
 .modal_footer_eliminar_socio {

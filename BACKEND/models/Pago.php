@@ -33,64 +33,52 @@ class PagoModel {
         return $cantidadPagos;
     }
 
-    function registerPagoCuotaSocio($conexion, $idCuota, $idUsuario) {
-        $conexion->beginTransaction();
-        
-        $queryEstadoPago = "INSERT INTO pago (created_by, created_at, estado, id_cuota)
-                VALUES (:created_by, :created_at, :estado, :id_cuota)";
-        
-        $stmt = $conexion->prepare($queryEstadoPago);
-
-        $stmt->execute([
-            'created_by' => $idUsuario,
-            'created_at' => date('Y-m-d'),
-            'estado'     => 1,
-            'id_cuota'   => $idCuota
-        ]);
-
-        $queryEstadoCuota = "UPDATE cuota SET estado = :estado
-                            WHERE id = :id";
-
-        $stmt = $conexion->prepare($queryEstadoCuota);
-
-        $stmt->execute([
-            'estado'     => 1,
-            'id'   => $idCuota
-        ]);
-
-        $conexion->commit();
-        return true;
-    }   
-
-    function processEstadoPagoCuotaSocio($conexion, $estado, $idCuota, $idUsuario) {
+    // DEJA LA CUOTA COMO PAGADA O NO PAGADA. DEVUELVE false SI YA ESTABA ASÍ, POR EJEMPLO PORQUE LA COBRÓ OTRA PERSONA
+    function guardarEstadoPago($conexion, $idCuota, $pagado, $idUsuario) {
+        $estado = $pagado ? 1 : 0;
         $conexion->beginTransaction();
 
-        $queryEstadoPago = "UPDATE pago SET estado = :estado,
-                            updated_by = :updated_by,
-                            updated_at = :updated_at
-                            WHERE id_cuota = :id_cuota";
+        try {
+            // FOR UPDATE HACE QUE DOS PERSONAS NO PUEDAN COBRAR LA MISMA CUOTA A LA VEZ
+            $stmt = $conexion->prepare("SELECT id FROM cuota WHERE id = :id FOR UPDATE");
+            $stmt->execute(['id' => $idCuota]);
 
-        $stmt = $conexion->prepare($queryEstadoPago);
+            $pago = $this->getPagoPorCuota($conexion, $idCuota);
+            $estadoActual = $pago === null ? 0 : (int)$pago['estado'];
 
-        $stmt->execute([
-            'estado'     => $estado,
-            'id_cuota'   => $idCuota,
-            'updated_by' => $idUsuario,
-            'updated_at' => date('Y-m-d')
-        ]);
+            if ($estadoActual === $estado) {
+                $conexion->rollBack();
+                return false;
+            }
 
-        $queryEstadoCuota = "UPDATE cuota SET estado = :estado
-                            WHERE id = :id";
+            $queryPago = $pago === null
+                ? "INSERT INTO pago (created_by, created_at, estado, id_cuota)
+                    VALUES (:id_usuario, :fecha, :estado, :id_cuota)"
+                : "UPDATE pago SET estado = :estado, updated_by = :id_usuario, updated_at = :fecha
+                    WHERE id_cuota = :id_cuota";
 
-        $stmt = $conexion->prepare($queryEstadoCuota);
+            $stmt = $conexion->prepare($queryPago);
 
-        $stmt->execute([
-            'estado'     => $estado,
-            'id'         => $idCuota
-        ]);
-        
-        $conexion->commit();
-        return true;
+            $stmt->execute([
+                'id_usuario' => $idUsuario,
+                'fecha'      => date('Y-m-d'),
+                'estado'     => $estado,
+                'id_cuota'   => $idCuota
+            ]);
+
+            $stmt = $conexion->prepare("UPDATE cuota SET estado = :estado WHERE id = :id");
+
+            $stmt->execute([
+                'estado' => $estado,
+                'id'     => $idCuota
+            ]);
+
+            $conexion->commit();
+            return true;
+        } catch (PDOException $e) {
+            $conexion->rollBack();
+            throw $e;
+        }
     }
 }
 

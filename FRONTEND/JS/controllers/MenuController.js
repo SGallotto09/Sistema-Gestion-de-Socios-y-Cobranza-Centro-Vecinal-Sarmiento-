@@ -1,9 +1,14 @@
-import {mostrarModalExitoConAccion, mostrarModalError} from "./ModalExitoYErrorController.js";
+import { mostrarModalError } from "./ModalErrorController.js";
+import { pedir } from "../api/pedir.js";
 
-document.addEventListener('DOMContentLoaded', iniciarMenu);
+iniciarMenu();
 
 function iniciarMenu() {
     //                  VARIABLES
+
+    // MENU EN PANTALLAS CHICAS
+    const btnAbrirMenu = document.getElementById('btnAbrirMenu');
+    const fondoMenu = document.getElementById('fondoMenu');
 
     // MODAL
     const modalCerrarSesion = document.getElementById('modalCerrarSesion');
@@ -11,32 +16,30 @@ function iniciarMenu() {
     const botonesCerrarModal = document.querySelectorAll('.modal_close');
 
     // BTNS PARA NAVEGAR Y CERRAR SESION
-    const btnIrAHome = document.getElementById('btnIrAHome');
-    const btnIrASocios = document.getElementById('btnIrASocios');
-    const btnIrACobranza = document.getElementById('btnIrACobranza');
-    const btnIrAConfiguracion = document.getElementById('btnIrAConfiguracion');
+    const botonesSecciones = document.querySelectorAll('.boton[data-pagina]');
     const btnCerrarSesion = document.getElementById('btnCerrarSesion');
     const btnCerrarSesionModal = document.getElementById('btnCerrarSesionModal');
-    
-    //                  COMPORTAMIENTOS 
 
+    //                  COMPORTAMIENTOS
+
+    // ABRIR Y CERRAR EL MENU EN PANTALLAS CHICAS
+    btnAbrirMenu.addEventListener('click', () => mostrarMenu(true));
+    fondoMenu.addEventListener('click', () => mostrarMenu(false));
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') mostrarMenu(false);
+    });
 
     // NAVEGAR ENTRE PAGINAS
-    btnIrAHome.addEventListener('click', () => {
-        window.location.href = '../PAGES/dashboard.php';
-    })
-    btnIrASocios.addEventListener('click', () => {
-        window.location.href = '../PAGES/socios.php';
-    })
-    btnIrACobranza.addEventListener('click', () => {
-        window.location.href = '../PAGES/cobranza.php';
-    })
-    btnIrAConfiguracion.addEventListener('click', () => {
-        window.location.href = '../PAGES/configuracion.php';
-    })
+    botonesSecciones.forEach(boton => {
+        boton.addEventListener('click', () => {
+            window.location.href = boton.dataset.pagina;
+        });
+    });
 
     // CERRAR SESION
     btnCerrarSesion.addEventListener('click', () => {
+        mostrarMenu(false);
         modalCerrarSesion.classList.add('modal--show');
     });
 
@@ -46,19 +49,20 @@ function iniciarMenu() {
     });
 
     // TODOS LOS BOTONES PARA CANCELAR Y CERRAR MODALES
-    botonesCancelar.forEach(boton => {
+    [...botonesCancelar, ...botonesCerrarModal].forEach(boton => {
         boton.addEventListener('click', () => {
             closeModal(boton.closest('.modal'));
-        })
+        });
     });
 
-    botonesCerrarModal.forEach(boton => {
-        boton.addEventListener('click', () => {
-            closeModal(boton.closest('.modal'));
-        })
-    });
+    lucide.createIcons();
 
     //                  FUNCIONES
+
+    function mostrarMenu(abierto) {
+        document.body.classList.toggle('menu-abierto', abierto);
+        btnAbrirMenu.setAttribute('aria-expanded', abierto);
+    }
 
     // CERRAR MODALES
     function closeModal(modal) {
@@ -67,26 +71,12 @@ function iniciarMenu() {
 
     async function cerrarSesion() {
         try {
-            const response = await fetch(
-                '/Proyecto/BACKEND/controllers/LogoutController.php',
-                {
-                    method: 'POST'
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message);
-            }
+            await pedir('LogoutController.php', 'POST');
 
             sessionStorage.removeItem('tokenPestania');
             sessionStorage.removeItem('usuarioLogeado');
 
-            mostrarModalExitoConAccion('Sesión cerrada correctamente', data.message, () => {
-                    window.location.href = 'login.html';
-                }
-            );
+            window.location.href = 'login.php';
         } catch (error) {
             mostrarModalError('Error al cerrar sesión', error.message);
         }

@@ -1,0 +1,29 @@
+# LO QUE SIGUE SON ARCHIVOS INTERNOS: EL SISTEMA LOS USA, PERO NADIE TIENE QUE PODER ABRIRLOS DESDE EL NAVEGADOR
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.git"
+    RedirectMatch 404 "/(vendor|node_modules)/"
+    RedirectMatch 404 "/(composer|package)[^/]*\.(json|lock)$"
+    RedirectMatch 404 "/BACKEND/(database|models|utils|tests)/"
+    RedirectMatch 404 "/PAGES/componentes/"
+
+    # ENTRANDO A http://localhost/Proyecto SE LLEGA AL LOGIN
+    RedirectMatch 302 "^/Proyecto/?$" "/Proyecto/FRONTEND/PAGES/login.php"
+    RedirectMatch 302 "/PAGES/login\.html$" "/Proyecto/FRONTEND/PAGES/login.php"
+</IfModule>
+
+# SIN ESTO SE VE LA LISTA DE ARCHIVOS AL ENTRAR A UNA CARPETA
+Options -Indexes
+
+# LOS ARCHIVOS QUE SE PIDEN CON SU VERSIÓN (style.css?v=...) QUEDAN GUARDADOS EN EL NAVEGADOR: SI CAMBIAN, CAMBIA LA VERSIÓN Y SE BAJAN DE NUEVO.
+# LOS QUE SE PIDEN SIN VERSIÓN SE CONSULTAN SIEMPRE, PARA NO MOSTRAR NUNCA UNO VIEJO
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|webp|png)$">
+        Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{QUERY_STRING} =~ /^v=/"
+        Header set Cache-Control "no-cache" "expr=%{QUERY_STRING} !~ /^v=/"
+    </FilesMatch>
+</IfModule>
+
+# LOS LISTADOS LARGOS VIAJAN COMPRIMIDOS (OCUPAN CERCA DE LA DÉCIMA PARTE)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/json
+</IfModule>

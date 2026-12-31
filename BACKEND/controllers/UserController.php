@@ -1,23 +1,14 @@
 <?php
 
-session_start();
+require_once '../utils/sesion.php';
+require_once '../models/User.php';
 
-if (!isset($_SESSION['id'])) {
-    http_response_code(401);
-
-    echo json_encode([
-        'message' => 'Usuario no autenticado.'
-    ]);
-
-    exit;
-}
+leerSesion();
+exigirAdministrador();
 
 header('Content-Type: application/json');
 $input = json_decode(file_get_contents('php://input'), true);
 $method = $_SERVER['REQUEST_METHOD'];
-
-require_once '../database/database.php';
-require_once '../models/User.php';
 
 $cadenaConexion = Conexion::getInstance()->getConexion();
 

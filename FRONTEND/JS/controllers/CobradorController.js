@@ -2,18 +2,20 @@ import { SocioApi } from "../api/SociosApi.js";
 import { VisitaApi } from "../api/VisitaApi.js";
 import { PagosApi } from "../api/PagosApi.js";
 import { SeguimientoCobradorApi } from "../api/SeguimientoCobradorApi.js";
-import {mostrarModalExito, mostrarModalError} from "./ModalExitoYErrorController.js";
+import { mostrarModalError } from "./ModalErrorController.js";
+import { leerDatosIniciales } from "../utils/datosIniciales.js";
+import { obtenerBimestreActual } from "../utils/fechas.js";
+import { buscarSocios, escaparHtml, estaPagado, formatearAltura, formatearDNI } from "../utils/sociosUtils.js";
 
-document.addEventListener('DOMContentLoaded', iniciarCobrador);
+iniciarCobrador();
 
 function iniciarCobrador() {
-    lucide.createIcons();
-
     const socioApi = new SocioApi();
     const visitaApi = new VisitaApi();
     const pagosApi = new PagosApi();
     const seguimientoApi = new SeguimientoCobradorApi();
-    let socios = [];
+    let socios = ordenarPorRecorrida(leerDatosIniciales() ?? []);
+    let guardando = 0;
 
     //                        PANTALLA MAIN
 
@@ -21,7 +23,6 @@ function iniciarCobrador() {
     const buscador = document.getElementById('txtBuscarSocio');
     const listaSocios = document.getElementById('listaSocios');
     const txtCantidadSocios = document.getElementById('txtCantidadSocios');
-    const btnAccionSocio = document.getElementById('btnAccionSocio');
     const btnSeguimiento = document.getElementById('btnSeguimiento');
     const estadoSeguimiento = document.getElementById('estadoSeguimiento');
     let seguimientoActivo = false;
@@ -32,28 +33,31 @@ function iniciarCobrador() {
 
     //                        MODALES
 
-    let txtInfoSocio = document.getElementsByClassName('dataSocio');
+    const tituloNombreSocio = document.querySelectorAll('.tituloNombreSocio');
+    const txtInfoSocio = document.querySelectorAll('.dataSocio');
+    const txtDniTelefonoSocio = document.querySelectorAll('.dataSocioDniTelefono');
+    let socioElegido = null;
+
     // MODAL ACCIONES SOCIO
     const modalAccionesSocio = document.getElementById('modalAccionesSocio');
-    let txtDniTelefonoSocio = document.getElementsByClassName('dataSocioDniTelefono');
-    const btnAbrirModalEstadoPago = document.getElementById('btnModalEstadoPago');
+    const btnAbrirModalPago = document.getElementById('btnModalPago');
+    const tituloAccionPago = document.getElementById('tituloAccionPago');
+    const detalleAccionPago = document.getElementById('detalleAccionPago');
     const btnAbrirModalVisita = document.getElementById('btnModalVisita');
-    let tituloNombreSocio = document.getElementsByClassName('tituloNombreSocio');
+    const txtContadorVisitas = document.getElementById('txtContadorVisitas');
 
     // MODAL REGISTRAR VISITA
     const modalRegistrarVisita = document.getElementById('modalRegistrarVisita');
-    let txtContadorVisitas = document.getElementById('txtContadorVisitas');
     const btnRegistrarVisita = document.getElementById('btnRegistrarVisita');
 
-    // MODAL EDITAR ESTADO PAGO SOCIO
-    const modalEditarEstadoPagoSocio = document.getElementById('modalEditarEstadoPagoSocio');
-    let txtNumeroCuotaSocio = document.getElementById('txtNumeroCuota');
-    let idCuota = null;
-    let estadoOriginalPago = null;
-    const btnGuardarCambios = document.getElementById('btnGuardarCambios');
+    // MODAL REGISTRAR PAGO
+    const modalRegistrarPago = document.getElementById('modalRegistrarPago');
+    const btnRegistrarPago = document.getElementById('btnRegistrarPago');
 
     const botonesCancelar = document.querySelectorAll('.modal_boton_cancelar');
     const botonesCerrarModal = document.querySelectorAll('.modal_close');
+
+    //                        SEGUIMIENTO
 
     btnSeguimiento.addEventListener('click', async () => {
         if (seguimientoActivo) {
@@ -180,89 +184,19 @@ function iniciarCobrador() {
         btnSeguimiento.classList.toggle('seguimiento-activo', seguimientoActivo);
     }
 
-    buscador.addEventListener('input', () => {
-        const texto = buscador.value.trim();
+    //                        LISTADO DE SOCIOS
 
-        filtrarSocios(texto);
+    buscador.addEventListener('input', mostrarSocios);
+
+    listaSocios.addEventListener('click', (e) => {
+        const tarjeta = e.target.closest('.card-socio');
+
+        if (tarjeta) abrirAccionesSocio(socios.find(socio => String(socio.id) === tarjeta.dataset.id));
     });
 
-    listaSocios.addEventListener('click', async (e) => {
-        const fila = e.target.closest('.card-socio');
-
-        const idSocio = parseInt(fila.dataset.id);
-        idCuota = parseInt(fila.dataset.idCuota);
-        txtNumeroCuotaSocio.textContent = `Número de cuota: ${idCuota}`;
-
-        for (let i = 0; i < socios.length; i++) {
-            if (idSocio === socios[i].id) {
-                for (let j = 0; j < txtInfoSocio.length; j++) {
-                    tituloNombreSocio[j].textContent = `${socios[i].id} - ${socios[i].apellido} ${socios[i].nombre}`
-                    txtInfoSocio[j].textContent = `Dirección: ${socios[i].calle} ${socios[i].altura}`;
-                }
-
-                for (let x = 0; x < txtDniTelefonoSocio.length; x++) {
-                    txtDniTelefonoSocio[x].innerHTML = `
-                        <span>DNI: ${formatearDNI(socios[i].dni)}</span>
-                        <span>| Teléfono: ${socios[i].telefono}</span>
-                    `;
-                }
-
-                estadoOriginalPago = parseInt(socios[i].estadoCuota);
-                if (estadoOriginalPago === 0) {
-                    estadoOriginalPago = 'noPagado'
-                }
-                else {
-                    estadoOriginalPago = 'pagado'
-                }
-                break;
-            }
-        }
-
-        try {
-            txtContadorVisitas.textContent = await obtenerCantidadVisitasPorCuota(idCuota);
-        } catch (error) {
-            console.error('Error al obtener cantidad de visitas:', error);
-            txtContadorVisitas.textContent = 'Error';
-        }
-
-        openModal(modalAccionesSocio);
-    });
-
-    btnAbrirModalEstadoPago.addEventListener('click', () => {
+    btnAbrirModalPago.addEventListener('click', () => {
         closeModal(modalAccionesSocio);
-        const radioPago = document.querySelector(`input[name="estadoPago"][value="${estadoOriginalPago}"]`);
-
-        if (radioPago) {
-            radioPago.checked = true;
-        }
-        openModal(modalEditarEstadoPagoSocio);
-    });
-
-    btnGuardarCambios.addEventListener('click', async () => {
-        const radioPagado = document.querySelector('input[name="estadoPago"]:checked');
-
-        if (!radioPagado) {
-            alert('Se requiere marcar una opción de estado.');
-            return;
-        }
-
-        if (radioPagado.value !== estadoOriginalPago) {
-            try {
-                const pago = await pagosApi.registerPago(idCuota);
-
-                if (pago.message.includes('creado')) {
-                    mostrarModalExito('Pago registrado', pago.message);
-                } else {
-                    mostrarModalExito('Pago actualizado', pago.message);
-                }
-                
-                await cargarSocios();
-            } catch (error) {
-                mostrarModalError('Error al actualizar el pago', error.message);
-            }
-        }
-
-        closeModal(modalEditarEstadoPagoSocio);
+        openModal(modalRegistrarPago);
     });
 
     btnAbrirModalVisita.addEventListener('click', () => {
@@ -270,159 +204,177 @@ function iniciarCobrador() {
         openModal(modalRegistrarVisita);
     });
 
-    btnRegistrarVisita.addEventListener('click', async () => {
-        try {
-            const visitaCreada = await visitaApi.createVisita(idCuota);
-            mostrarModalExito('Visita registrada', visitaCreada.message);
+    btnRegistrarPago.addEventListener('click', registrarPago);
+    btnRegistrarVisita.addEventListener('click', registrarVisita);
 
-            closeModal(modalRegistrarVisita);
-        } catch (error) {
-            mostrarModalError('Error al registrar la visita', error.message);
-        }
+    [...botonesCancelar, ...botonesCerrarModal].forEach(boton => {
+        boton.addEventListener('click', () => closeModal(boton.closest('.modal')));
     });
 
-    botonesCancelar.forEach(boton => {
-        boton.addEventListener('click', () => {
-            closeModal(boton.closest('.modal'));
-        })
-    });
-
-    botonesCerrarModal.forEach(boton => {
-        boton.addEventListener('click', () => {
-            closeModal(boton.closest('.modal'));
-        })
-    });
+    h2BimestreActual.textContent = obtenerBimestreActual();
+    mostrarSocios();
 
     function openModal(modal) {
         modal.classList.add('modal--show');
     }
 
+    // DEVUELVE false SI YA ESTABA CERRADO, ASÍ UN DOBLE CLIC EN "GUARDAR" NO GUARDA DOS VECES
     function closeModal(modal) {
+        const estabaAbierto = modal.classList.contains('modal--show');
+
         modal.classList.remove('modal--show');
+
+        return estabaAbierto;
     }
 
-    function obtenerBimestreActual() {
-        const fecha = new Date();
+    function abrirAccionesSocio(socio) {
+        const pagado = estaPagado(socio);
+        socioElegido = socio;
 
-        const meses = [
-            "Enero",
-            "Febrero",
-            "Marzo",
-            "Abril",
-            "Mayo",
-            "Junio",
-            "Julio",
-            "Agosto",
-            "Septiembre",
-            "Octubre",
-            "Noviembre",
-            "Diciembre"
-        ];
+        tituloNombreSocio.forEach(titulo => titulo.textContent = `${socio.id} - ${socio.apellido} ${socio.nombre}`);
+        txtInfoSocio.forEach(info => info.textContent = `Dirección: ${socio.calle} ${formatearAltura(socio.altura)}`);
+        txtDniTelefonoSocio.forEach(dato => dato.textContent = `DNI: ${formatearDNI(socio.dni)} | Teléfono: ${socio.telefono}`);
+        txtContadorVisitas.textContent = socio.cantidadVisitas;
 
-        const mesActual = fecha.getMonth();
-        const mesProximo = (mesActual + 1) % 12;
-        h2BimestreActual.textContent = `${meses[mesActual]} - ${meses[mesProximo]}`;
+        // UN PAGO YA REGISTRADO SOLO LO PUEDE ANULAR ADMINISTRACIÓN
+        btnAbrirModalPago.disabled = pagado;
+        tituloAccionPago.textContent = pagado ? 'Cuota pagada' : 'Registrar pago';
+        detalleAccionPago.textContent = pagado ? 'Si es un error, avisale a administración.' : 'Registra el pago de la cuota actual.';
+
+        openModal(modalAccionesSocio);
     }
 
-    function compaginarSocios(sociosAMostrar) {
-        if (sociosAMostrar.length === 0) {
-            listaSocios.innerHTML = `
-                <div class="mensaje-sin-socios">
-                    <div class="sin-socios-contenido">
+    function registrarPago() {
+        const { id, idCuota } = socioElegido;
 
-                        <div class="sin-socios-icono">
-                            <i data-lucide="users-round"></i>
-                        </div>
+        if (!closeModal(modalRegistrarPago)) return;
 
-                        <h3>No hay socios registrados</h3>
+        // SE LIMPIA LA BÚSQUEDA PARA VOLVER AL LISTADO DE PENDIENTES Y SEGUIR LA RECORRIDA
+        buscador.value = '';
+        guardarAlInstante(id, { estadoCuota: 1 }, () => pagosApi.registerPago(idCuota, true), 'Error al registrar el pago');
+    }
 
-                        <p>
-                            Actualmente no hay socios para mostrar.
-                        </p>
+    function registrarVisita() {
+        const { id, idCuota, cantidadVisitas } = socioElegido;
 
-                    </div>
-                </div>
-            `;
+        if (!closeModal(modalRegistrarVisita)) return;
 
-            lucide.createIcons();
-            return;
+        guardarAlInstante(id, { cantidadVisitas: Number(cantidadVisitas) + 1 }, () => visitaApi.createVisita(idCuota), 'Error al registrar la visita');
+    }
+
+    // MUESTRA EL CAMBIO EN EL ACTO Y LO GUARDA MIENTRAS TANTO. SI NO SE PUDO GUARDAR, VUELVE A COMO ESTABA Y AVISA
+    async function guardarAlInstante(idSocio, cambios, guardar, tituloError) {
+        const socio = socios.find(item => item.id === idSocio) ?? {};
+        const anterior = { ...socio };
+
+        guardando++;
+        Object.assign(socio, cambios);
+        mostrarSocios();
+
+        try {
+            await guardar();
+        } catch (error) {
+            Object.assign(socio, anterior);
+            mostrarSocios();
+            mostrarModalError(tituloError, error.message);
         }
-        
-        let filas = '';
 
-        for (let i = 0; i < sociosAMostrar.length; i++) {
-            filas += 
-                `<button data-id="${sociosAMostrar[i].id}" data-id-cuota="${sociosAMostrar[i].idCuota}" class="card-socio" type="button" id="btnAccionSocio">
-                    <div class="numero-socio">
-                        <span>Nº</span>
-                        <strong>${sociosAMostrar[i].id}</strong>
-                    </div>
+        guardando--;
+        await actualizarSocios();
+    }
 
-                    <div class="datos-socio">
-                        <h2>${sociosAMostrar[i].apellido} ${sociosAMostrar[i].nombre}</h2>
+    // TRAE LO QUE HAYAN CAMBIADO LOS DEMÁS. SI NO HAY SEÑAL SIGUE CON EL LISTADO QUE TIENE
+    async function actualizarSocios() {
+        try {
+            const nuevosSocios = ordenarPorRecorrida(await socioApi.obtenerSociosCobranza());
 
-                        <div class="dni">
-                            <i data-lucide="id-card"></i>
-                            <span>DNI: ${formatearDNI(sociosAMostrar[i].dni)}</span>
-                        </div>
-                    </div>
+            // SI MIENTRAS TANTO SE ESTÁ GUARDANDO OTRO CAMBIO, ESTE LISTADO PODRÍA NO TENERLO TODAVÍA
+            if (guardando > 0 || JSON.stringify(nuevosSocios) === JSON.stringify(socios)) return;
 
-                    <div class="flecha">
-                        <i data-lucide="chevron-right"></i>
-                    </div>
-                </button>`;
+            socios = nuevosSocios;
+            mostrarSocios();
+        } catch (error) {
+            console.error('No se pudo actualizar el listado:', error.message);
         }
-        
-        listaSocios.innerHTML = filas;
+    }
+
+    // BARRIO, CALLE Y ALTURA
+    function ordenarPorRecorrida(lista) {
+        return lista.sort((a, b) =>
+            a.barrio.toLowerCase().localeCompare(b.barrio.toLowerCase()) ||
+            a.calle.localeCompare(b.calle) ||
+            Number(a.altura) - Number(b.altura)
+        );
+    }
+
+    // SIN BÚSQUEDA SE MUESTRA SOLO LO QUE FALTA COBRAR. AL BUSCAR TAMBIÉN APARECEN LOS QUE YA PAGARON, CON SU ETIQUETA
+    function mostrarSocios() {
+        const hayBusqueda = buscador.value.trim() !== '';
+        const resultado = hayBusqueda ? buscarSocios(socios, buscador.value) : socios.filter(socio => !estaPagado(socio));
+        const esUno = resultado.length === 1;
+
+        txtCantidadSocios.textContent = hayBusqueda
+            ? `${resultado.length} ${esUno ? 'socio encontrado' : 'socios encontrados'}`
+            : `${resultado.length} ${esUno ? 'socio' : 'socios'} con cuota pendiente de pago`;
+
+        listaSocios.innerHTML = resultado.length > 0 ? resultado.map(crearTarjeta).join('') : crearMensajeVacio(hayBusqueda);
         lucide.createIcons();
     }
 
-    function formatearDNI(dni) {
-        return new Intl.NumberFormat('es-AR').format(dni);
+    function crearTarjeta(socio) {
+        const visitas = Number(socio.cantidadVisitas);
+        const etiquetaVisitas = visitas > 0 ? `<span class="etiqueta etiqueta-visitas">${visitas} ${visitas === 1 ? 'visita' : 'visitas'}</span>` : '';
+        const etiquetaPagado = estaPagado(socio) ? '<span class="etiqueta etiqueta-pagado">Pagado</span>' : '';
+
+        return `
+            <button data-id="${socio.id}" class="card-socio" type="button">
+                <div class="numero-socio">
+                    <span>Nº</span>
+                    <strong>${socio.id}</strong>
+                </div>
+
+                <div class="datos-socio">
+                    <h2>${escaparHtml(`${socio.apellido} ${socio.nombre}`)}</h2>
+
+                    <div class="direccion">
+                        <i data-lucide="map-pin"></i>
+                        <span>${escaparHtml(`${socio.calle} ${formatearAltura(socio.altura)}, ${socio.barrio}`)}</span>
+                    </div>
+
+                    <div class="dni">
+                        <i data-lucide="id-card"></i>
+                        <span>DNI: ${formatearDNI(socio.dni)}</span>
+                        <div class="etiquetas">${etiquetaVisitas}${etiquetaPagado}</div>
+                    </div>
+                </div>
+
+                <div class="flecha">
+                    <i data-lucide="chevron-right"></i>
+                </div>
+            </button>
+        `;
     }
 
-    async function cargarSocios() {
-        socios = await socioApi.obtenerSociosCobranza();
+    function crearMensajeVacio(hayBusqueda) {
+        const titulo = hayBusqueda ? 'No encontramos a ese socio' : 'No hay cuotas pendientes';
+        const detalle = hayBusqueda
+            ? 'Probá con otro dato: nombre, DNI, teléfono o dirección.'
+            : 'No quedan socios por cobrar en este bimestre.';
 
-        socios = Array.isArray(socios) ? socios : [];
+        return `
+            <div class="mensaje-sin-socios">
+                <div class="sin-socios-contenido">
 
-        const sociosImpresion = socios.filter(socio => Number(socio.estadoCuota) === 0).sort((a, b) => {
-            const comparacionBarrio = a.barrio.toLowerCase().localeCompare(b.barrio.toLowerCase());
+                    <div class="sin-socios-icono">
+                        <i data-lucide="users-round"></i>
+                    </div>
 
-            if (comparacionBarrio !== 0) {
-                return comparacionBarrio;
-            }
+                    <h3>${titulo}</h3>
 
-            const comparacionCalle = a.calle.localeCompare(b.calle);
+                    <p>${detalle}</p>
 
-            if (comparacionCalle !== 0) {
-                return comparacionCalle;
-            }
-
-            return Number(a.altura) - Number(b.altura);
-        });
-
-        txtCantidadSocios.textContent = `${sociosImpresion.length} socios con cuota pendiente de pago`;
-        compaginarSocios(sociosImpresion);
+                </div>
+            </div>
+        `;
     }
-
-    async function obtenerCantidadVisitasPorCuota(_idCuota) {
-        let visitas = await visitaApi.getCantidadVisitas(_idCuota);
-        return visitas;
-    }
-
-    function filtrarSocios(texto) {
-        const resultado = socios.filter(socio => {
-
-            const nombreCompleto = `${socio.nombre} ${socio.apellido}`.toLowerCase();
-            const dni = socio.dni.toString();
-
-            return nombreCompleto.includes(texto.toLowerCase()) || dni.includes(texto);
-        });
-
-        compaginarSocios(resultado);
-    }
-
-    obtenerBimestreActual();
-    cargarSocios();
 }

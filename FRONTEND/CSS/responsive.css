@@ -1,0 +1,1132 @@
+/* =====================================================================
+   ADAPTACIÓN DEL PANEL A TABLETS Y CELULARES
+   SE CARGA DESPUÉS DE LOS ESTILOS DE CADA PÁGINA.
+
+   MÁS DE 1024px: NO CAMBIA NADA. EN COMPUTADORA VALE EL DISEÑO DE CADA PÁGINA.
+   HASTA 1024px:  EL MENÚ SE ESCONDE Y SE ABRE DESDE LA BARRA DE ARRIBA.
+   HASTA  900px:  TODO EN UNA COLUMNA Y LOS LISTADOS COMO TARJETAS.
+   ===================================================================== */
+
+.barra-superior,
+.fondo-menu {
+    display: none;
+}
+
+@media (max-width: 1024px) {
+
+    /* ------------------------- MENÚ ------------------------- */
+
+    .barra-superior {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+
+        height: 58px;
+        padding: 0px 8px;
+
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        background-color: var(--bg-menu);
+        color: var(--texto-menu);
+        font-size: 17px;
+        font-weight: 600;
+    }
+
+    #btnAbrirMenu {
+        width: 44px;
+        height: 44px;
+        padding: 8px;
+
+        border: none;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    #btnAbrirMenu svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .menu {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 40;
+
+        width: min(290px, 85vw);
+        grid-template-rows: auto 1fr;
+        overflow-y: auto;
+
+        visibility: hidden;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease, visibility 0.2s;
+    }
+
+    .titulo-menu {
+        padding: 16px 0px;
+    }
+
+    .imagen {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+    }
+
+    .contenedor-botones-menu {
+        grid-template-rows: 1fr auto;
+        padding-bottom: 20px;
+    }
+
+    .boton,
+    .botonSesion {
+        margin-top: 12px;
+        font-size: 18px;
+    }
+
+    .icono svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .fondo-menu {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+
+        display: block;
+        background-color: var(--bg-overlay);
+
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+    }
+
+    .menu-abierto .menu {
+        visibility: visible;
+        transform: none;
+    }
+
+    .menu-abierto .fondo-menu {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* CON EL MENÚ O UN MODAL ABIERTO, LO DE ATRÁS NO SE MUEVE */
+    html:has(.menu-abierto),
+    html:has(.modal--show) {
+        overflow: hidden;
+    }
+
+    .modal {
+        z-index: 50;
+        padding: 12px;
+    }
+
+    /* ------------------------- CONTENIDO ------------------------- */
+
+    .contenedor-general {
+        display: block;
+        height: auto;
+        padding-top: 58px;
+    }
+
+    .contenedor-dashboard,
+    .contenedor-socios,
+    .contenedor-cobranza,
+    .contenedor-configuracion {
+        min-height: calc(100vh - 58px);
+        padding: 20px;
+
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .header {
+        padding-bottom: 16px;
+    }
+
+    .header h1,
+    .header h2 {
+        margin: 0;
+        font-size: 26px;
+    }
+
+    #btnNuevoSocio {
+        width: auto;
+        height: 48px;
+        padding: 0px 18px;
+        font-size: 17px;
+    }
+
+    .input-socio,
+    .select-filtro {
+        height: 50px;
+    }
+
+    .select-filtro h2 {
+        margin: 0;
+        font-size: 18px;
+    }
+
+    #selectFiltro {
+        font-size: 17px;
+    }
+
+    .input-socio input {
+        min-width: 0;
+        font-size: 17px;
+    }
+
+    .footer {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px 20px;
+    }
+
+    .footer h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .siguiente-pagina {
+        width: auto;
+        height: auto;
+    }
+
+    /* INICIO */
+
+    .bimestre-actual {
+        padding: 0;
+    }
+
+    .dato-bimestre {
+        height: auto;
+        padding: 16px 20px;
+    }
+
+    .total-socios,
+    .pagaron-bimestre,
+    .socios-visitados,
+    .pendientes-pago {
+        grid-template-rows: auto;
+        gap: 8px;
+    }
+
+    .acceso {
+        grid-template-rows: auto auto auto;
+        gap: 12px;
+        padding: 24px;
+    }
+
+    .titulo {
+        padding: 0;
+    }
+
+    #btnNuevoSocioDashboard,
+    #btnCobranzaDashboard {
+        height: 50px;
+    }
+}
+
+@media (max-width: 900px) {
+
+    .contenedor-dashboard,
+    .contenedor-socios,
+    .contenedor-cobranza,
+    .contenedor-configuracion {
+        padding: 16px;
+        gap: 14px;
+    }
+
+    /* ------------------------- INICIO ------------------------- */
+
+    .rol-usuario {
+        gap: 8px;
+        text-align: right;
+    }
+
+    .rol-usuario span {
+        font-size: 16px;
+    }
+
+    .rol-usuario svg {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+    }
+
+    .dato-bimestre {
+        width: 100%;
+        padding: 14px 16px;
+    }
+
+    .datos-socios {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .total-socios,
+    .pagaron-bimestre,
+    .socios-visitados,
+    .pendientes-pago {
+        padding: 14px;
+    }
+
+    .iconoDato {
+        width: 36px;
+        height: 36px;
+    }
+
+    #h2TotalSocios,
+    #h2PagaronBimestre,
+    #h2SociosVisitados,
+    #h2PendientesPago {
+        font-size: 30px;
+    }
+
+    .contenedor-parrafos {
+        gap: 4px;
+        font-size: 14px;
+    }
+
+    .progreso-acceso {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0;
+    }
+
+    .progreso {
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        padding: 18px 16px;
+    }
+
+    .titulo {
+        padding: 0;
+        font-size: 20px;
+    }
+
+    .barra {
+        width: 100%;
+        height: 20px;
+    }
+
+    #txtPorcentajeBarra {
+        font-size: 20px;
+    }
+
+    .progreso p {
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .acceso {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 18px 16px;
+    }
+
+    #btnNuevoSocioDashboard,
+    #btnCobranzaDashboard {
+        height: 48px;
+        font-size: 17px;
+    }
+
+    /* ------------------------- LISTADOS ------------------------- */
+
+    .contenedor-cobranza .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .contenedor-cobranza .header h2 {
+        font-size: 22px;
+    }
+
+    .botonesHeader {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .btnHeader {
+        padding: 12px 8px;
+        font-size: 15px;
+    }
+
+    .btnHeader:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .btnHeader svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+
+    .filtro-socios {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .input-socio,
+    .select-filtro {
+        width: 100%;
+    }
+
+    .input-socio div {
+        width: 46px;
+        flex-shrink: 0;
+    }
+
+    .input-socio input {
+        flex: 1;
+    }
+
+    .input-socio svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    /* CADA FILA DE LA TABLA SE VE COMO UNA TARJETA:
+       1º Nº Y NOMBRE, 2º DNI Y TELÉFONO, 3º DIRECCIÓN O ESTADO, 4º BOTONES */
+
+    .tabla-socios {
+        border: none;
+        background: none;
+        scroll-margin-top: 70px;
+    }
+
+    .tabla-socios table {
+        display: block;
+    }
+
+    .tabla-socios thead {
+        display: none;
+    }
+
+    .cuerpo_tabla {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+        gap: 12px;
+    }
+
+    .cuerpo_tabla tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: flex-start;
+        gap: 4px 6px;
+        padding: 14px;
+
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: var(--sombra-card);
+    }
+
+    /* SALTOS DE LÍNEA ENTRE LOS RENGLONES 1-2 Y 2-3 */
+    .cuerpo_tabla tr::before,
+    .cuerpo_tabla tr::after {
+        content: '';
+        flex-basis: 100%;
+    }
+
+    .cuerpo_tabla tr::before { order: 2; }
+    .cuerpo_tabla tr::after { order: 4; }
+
+    .cuerpo_tabla td,
+    .cuerpo_tabla tr:hover > td {
+        display: block;
+        padding: 0;
+        overflow: visible;
+
+        border: none;
+        background: none;
+
+        color: var(--texto-secundario);
+        font-size: 15px;
+        line-height: 1.35;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .cuerpo_tabla .col-numero {
+        order: 1;
+        padding: 2px 9px;
+
+        background-color: var(--bg-success);
+        border-radius: 8px;
+
+        color: var(--texto-success);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .cuerpo_tabla .col-apellido,
+    .cuerpo_tabla .col-nombre {
+        order: 1;
+
+        color: var(--texto-principal);
+        font-size: 17px;
+        font-weight: 600;
+    }
+
+    .col-numero::before { content: 'Nº '; }
+    .col-dni::before { content: 'DNI '; }
+    .col-telefono::before { content: 'Tel. '; }
+    .col-altura::after { content: ','; }
+
+    .col-dni,
+    .col-telefono { order: 3; }
+
+    .cuerpo_tabla .col-dni { margin-right: 10px; }
+
+    .col-calle,
+    .col-altura { order: 5; }
+
+    .col-barrio { order: 6; }
+
+    .cuerpo_tabla .col-periodo { display: none; }
+
+    .col-pago,
+    .col-visita { order: 5; }
+
+    .cuerpo_tabla .col-pago { margin-right: 12px; }
+
+    .estado {
+        justify-content: flex-start;
+        gap: 6px;
+    }
+
+    .punto {
+        width: 13px;
+        height: 13px;
+        flex-basis: 13px;
+    }
+
+    .cuerpo_tabla .col-acciones,
+    .cuerpo_tabla tr:hover > .col-acciones {
+        order: 7;
+        flex: 1 0 100%;
+
+        margin-top: 8px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color);
+
+        display: flex;
+        gap: 8px;
+    }
+
+    .col-acciones .iconoTabla {
+        flex: 1;
+        width: auto;
+        height: 44px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+
+        border: 1px solid var(--border-color);
+
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .iconoTabla span {
+        display: inline;
+    }
+
+    .iconoTabla svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+
+    .historial {
+        color: var(--texto-visita);
+    }
+
+    .cuerpo_tabla tr:has(.mensaje-sin-socios) {
+        grid-column: 1 / -1;
+    }
+
+    .cuerpo_tabla .mensaje-sin-socios {
+        flex: 1;
+        height: auto;
+        padding: 30px 10px;
+        text-align: center;
+    }
+
+    /* ------------------------- PAGINADO ------------------------- */
+
+    .footer {
+        flex-direction: column;
+    }
+
+    #contenedorPaginas {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .btnPagina {
+        min-width: 36px;
+        min-height: 42px;
+        margin: 0px 1px;
+        padding: 6px;
+
+        justify-content: center;
+        align-items: center;
+
+        font-size: 18px;
+    }
+
+    /* ------------------------- CONFIGURACIÓN ------------------------- */
+
+    .contenedor-configuracion .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .title_header {
+        margin-bottom: 6px;
+    }
+
+    .contenedor-configuracion #btnGuardarCambios {
+        width: 100%;
+        padding: 12px;
+        font-size: 17px;
+    }
+
+    .contenedor-configuracion .body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .apariencia,
+    .informacion {
+        display: block;
+        margin: 0;
+    }
+
+    .header_apariencia,
+    .data_apariencia,
+    .header_informacion {
+        margin: 0;
+        padding: 14px 16px;
+    }
+
+    .apariencia .title,
+    .informacion .title {
+        margin: 0px 0px 6px 0px;
+        font-size: 19px;
+    }
+
+    .contenedores_tema_apariencia {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding: 0px 16px 16px 16px;
+    }
+
+    .tema_card,
+    .tema_card img {
+        height: auto;
+    }
+
+    .tema_card img {
+        aspect-ratio: 16 / 10;
+        padding: 6px;
+    }
+
+    .footer_tema {
+        padding: 10px;
+    }
+
+    .body_informacion {
+        padding: 6px 16px 14px 16px;
+    }
+
+    .body_informacion table {
+        height: auto;
+    }
+
+    .body_informacion td {
+        padding: 8px 0px;
+        white-space: normal;
+    }
+
+    .body_informacion p {
+        margin: 0px 0px 3px 0px;
+    }
+
+    /* ------------------------- MODALES ------------------------- */
+
+    .modal_content_cerrar_sesion,
+    .modal_content_alta_socio,
+    .modal_content_eliminar_socio,
+    .modal_content_acciones,
+    .modal_content_registro_visita,
+    .modal_content_editar_socio,
+    .modal_content_generar_link_socio,
+    .modal_content_link_generado {
+        width: 100%;
+        max-width: 560px;
+        height: auto;
+        min-height: 0;
+        max-height: calc(100dvh - 24px);
+        padding: 16px;
+
+        grid-template-rows: auto;
+        gap: 14px;
+
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .modal .modal_title_header {
+        font-size: 21px;
+    }
+
+    .modal .modal_boton_cancelar,
+    .modal .modal_boton_accion,
+    .modal .modal_boton_eliminar,
+    .modal #btnRegistrarVisita {
+        min-height: 48px;
+        padding: 8px;
+        font-size: 17px;
+    }
+
+    .modal .modal_boton_accion {
+        gap: 7px;
+        white-space: nowrap;
+    }
+
+    .modal .modal_boton_accion svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+
+    .modal_header_cerrar_sesion,
+    .modal_header_eliminar_socio {
+        padding-bottom: 8px;
+    }
+
+    .modal_body_cerrar_sesion,
+    .modal_body_eliminar_socio {
+        text-align: center;
+    }
+
+    .modal_body_cerrar_sesion div:has(> svg) {
+        padding: 22px;
+        margin-bottom: 14px;
+    }
+
+    .modal_body_cerrar_sesion svg,
+    .modal_body_eliminar_socio svg {
+        width: 38px;
+        height: 38px;
+    }
+
+    .modal_body_eliminar_socio svg {
+        padding: 22px;
+    }
+
+    .modal_footer_cerrar_sesion,
+    .modal_footer_alta_socio,
+    .modal_footer_eliminar_socio,
+    .modal_footer_editar_socio,
+    .modal_footer_generar_link_socio,
+    .modal_footer_link_generado,
+    .footer_registro_visita {
+        flex-direction: row;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* ALTA Y EDICIÓN DE SOCIOS */
+
+    .modal_data_alta_socio p {
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .modal_body_alta_socio {
+        grid-template-areas:'NSocio periodo'
+                            'apellido apellido'
+                            'nombre nombre'
+                            'dni telefono'
+                            'barrio barrio'
+                            'calle calle'
+                            'altura altura';
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+        justify-content: stretch;
+        gap: 12px;
+
+        margin: 0;
+        padding: 14px;
+    }
+
+    /* EN EL ALTA EL NÚMERO Y EL PERÍODO SE CARGAN SOLOS */
+    #modalAltaSocio .numero_socio,
+    #modalAltaSocio .periodo_socio {
+        display: none;
+    }
+
+    .modal_body_alta_socio > div {
+        min-width: 0;
+        gap: 6px;
+    }
+
+    .modal_body_alta_socio .modal_title {
+        font-size: 16px;
+    }
+
+    /* LOS BOTONES QUEDAN SIEMPRE A LA VISTA, AUNQUE EL FORMULARIO NO ENTRE COMPLETO */
+    .modal_footer_alta_socio {
+        position: sticky;
+        bottom: -16px;
+
+        margin: 0px -16px -16px -16px;
+        padding: 10px 16px 16px 16px;
+
+        background-color: var(--bg-body);
+    }
+
+    /* CON MENOS DE 16PX EL IPHONE HACE ZOOM AL TOCAR EL CAMPO */
+    .input_form_alta_socio {
+        width: 100%;
+        height: 46px;
+        font-size: 16px;
+    }
+
+    /* ACCIONES, VISITA Y PAGO DE COBRANZA */
+
+    .content_titulo_acciones,
+    .header_registro_visita {
+        grid-template-rows: auto;
+    }
+
+    .titulo_acciones h4,
+    .titulo_registro_visitas h4 {
+        font-size: 22px;
+    }
+
+    .titulo_acciones p,
+    .titulo_registro_visitas p {
+        margin-top: 4px;
+        font-size: 15px;
+    }
+
+    .datos_socio_acciones,
+    .body_registro_visita {
+        margin: 0;
+        padding: 12px;
+
+        grid-template-areas:'icono_socio_accion data_socio_accion'
+                            'contador_visitas contador_visitas';
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .body_registro_visita {
+        grid-template-areas:'icono_socio_accion data_socio_accion';
+    }
+
+    .icono_socio_accion svg {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+    }
+
+    .data_socio_accion,
+    .data_socio_accion_modal2 {
+        margin: 0;
+        gap: 4px;
+        border: none;
+    }
+
+    .dataSocio.modal_title {
+        font-size: 17px;
+    }
+
+    .dataSocioDniTelefono {
+        font-size: 14px;
+        white-space: normal;
+    }
+
+    .contador_visitas {
+        margin: 0;
+        padding: 8px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .contador_visitas svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .contador_visitas h4 {
+        padding: 0;
+        font-size: 18px;
+    }
+
+    .acciones {
+        margin: 0;
+
+        grid-template-areas:'content_pago'
+                            'content_visita';
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        gap: 10px;
+    }
+
+    .content_registrar_pago,
+    .content_registrar_visita {
+        padding: 14px 12px;
+
+        grid-template-areas:'icono_accion datos_titulo_accion flecha';
+        grid-template-columns: 34px 1fr 24px;
+        grid-template-rows: auto;
+        align-items: center;
+    }
+
+    .icono_accion {
+        padding: 0;
+    }
+
+    .icono_accion svg {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        transform: none;
+    }
+
+    .titulo_accion {
+        text-align: left;
+    }
+
+    .footer_content_accion svg {
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        transform: none;
+    }
+
+    .modal_datos_editar_socio {
+        gap: 6px;
+        padding: 0px 0px 12px 0px;
+    }
+
+    .modal_body_editar_socio {
+        grid-template-rows: auto;
+        gap: 12px;
+    }
+
+    #txtNumeroCuota {
+        padding: 0;
+        font-size: 18px;
+    }
+
+    .modal_estado_pago_editar_socio h4 {
+        margin-bottom: 8px;
+        font-size: 18px;
+    }
+
+    .modal_estado_pago_editar_socio div {
+        padding: 6px 0px;
+    }
+
+    /* LINK PARA EL COBRADOR */
+
+    .modal_data_generar_link_socio p,
+    .modal_data_link_generado p {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.4;
+    }
+
+    .modal_data_link_generado {
+        margin: 0;
+    }
+
+    .modal_body_generar_link_socio,
+    .modal_body_link_generado {
+        grid-template-rows: auto;
+        gap: 14px;
+    }
+
+    .modal_select_cobrador_generar_link_socio h4,
+    .modal_tempo_generar_link_socio h4,
+    .modal_body_link_generado h4 {
+        font-size: 16px;
+    }
+
+    #selectCobradores,
+    #txtTempo {
+        font-size: 17px;
+    }
+
+    .modal_aviso_generar_link_socio {
+        margin: 0;
+    }
+
+    .modal_icono_aviso_generar_link_socio {
+        height: auto;
+        padding: 0px 12px;
+    }
+
+    .modal_icono_aviso_generar_link_socio svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .modal_info_aviso_generar_link_socio {
+        margin: 12px 12px 12px 0px;
+        font-size: 14px;
+    }
+
+    .modal_info_aviso_generar_link_socio h4 {
+        line-height: 1.4;
+    }
+
+    .modal_icono_check_header {
+        width: auto;
+    }
+
+    #iconoCheck {
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+    }
+
+    .modal_header_link_generado {
+        gap: 10px;
+    }
+
+    .modal_body_link_generado_cobrador_asignado,
+    .modal_body_link_generado_resumen,
+    .modal_body_link_generado_aviso {
+        margin: 0;
+        padding: 12px;
+    }
+
+    .modal_body_link_generado_resumen {
+        grid-template-rows: auto;
+        gap: 14px;
+    }
+
+    .icono_cobrador,
+    .icono_link,
+    .icono_valido,
+    .icono_duracion {
+        width: 22px;
+        height: 22px;
+    }
+
+    .info_cobrador,
+    .aviso_link_generado,
+    .content_link_generado,
+    .info_valido_hasta,
+    .info_duracion {
+        min-width: 0;
+        gap: 4px;
+        padding-left: 12px;
+    }
+
+    #txtToken {
+        min-width: 0;
+        font-size: 15px;
+    }
+
+    .icono_warning {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        flex-shrink: 0;
+    }
+
+    /* HISTORIAL DE CUOTAS */
+
+    .modal_content_historial_socio {
+        height: auto;
+        max-height: calc(100dvh - 24px);
+    }
+
+    .tabla_historial_cuotas {
+        min-height: 140px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .modal_body_alta_socio {
+        grid-template-areas:'NSocio periodo'
+                            'apellido apellido'
+                            'nombre nombre'
+                            'dni dni'
+                            'telefono telefono'
+                            'barrio barrio'
+                            'calle calle'
+                            'altura altura';
+    }
+
+    .modal_footer_alta_socio svg {
+        display: none;
+    }
+
+    /* TODAS LAS CUOTAS SON BIMESTRALES: SIN ESA COLUMNA EL HISTORIAL ENTRA COMPLETO */
+    .tabla_historial_cuotas th:first-child,
+    .tabla_historial_cuotas td:first-child:not([colspan]) {
+        display: none;
+    }
+}
+
+/* EN PANTALLAS TÁCTILES NO QUEDA PINTADO EL ÚLTIMO BOTÓN QUE SE TOCÓ */
+@media (hover: none) {
+    .iconoTabla:hover {
+        background-color: transparent;
+    }
+
+    .lapiz:hover,
+    .reactivar:hover {
+        color: var(--boton);
+    }
+
+    .tacho:hover {
+        color: var(--icon-delete);
+    }
+
+    .historial:hover {
+        color: var(--texto-visita);
+    }
+
+    .btnPagina:not(.paginaActiva):hover {
+        background-color: var(--bg-body);
+        color: var(--texto-principal);
+    }
+}
